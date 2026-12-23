@@ -73,6 +73,9 @@ export function AdminPage() {
   const [matches, setMatches] = useState<SportMatch[]>([]);
   const [depositAccounts, setDepositAccounts] = useState<DepositAccountConfig[]>([]);
   const [savingPaymentId, setSavingPaymentId] = useState<string | null>(null);
+  const [paymentStatus, setPaymentStatus] = useState<
+    Record<string, { type: 'ok' | 'err'; text: string }>
+  >({});
   const [txFilter, setTxFilter] = useState<'all' | 'pending'>('pending');
   const [userSearch, setUserSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'suspended'>('all');
@@ -331,6 +334,11 @@ export function AdminPage() {
   const handleSaveDepositAccount = async (acc: DepositAccountConfig) => {
     setActionBanner(null);
     setSavingPaymentId(acc.id);
+    setPaymentStatus((prev) => {
+      const next = { ...prev };
+      delete next[acc.id];
+      return next;
+    });
     try {
       const res = await api.adminUpdateDepositAccount({
         id: acc.id,
@@ -339,15 +347,13 @@ export function AdminPage() {
         enabled: acc.enabled,
       });
       setDepositAccounts(res.accounts);
-      setActionBanner({
-        type: 'ok',
-        text: `${acc.label} নাম্বার (${acc.accountNumber}) সফলভাবে সেভ হয়েছে!`,
-      });
+      const okMsg = `${acc.label} নাম্বার (${acc.accountNumber}) সফলভাবে সেভ হয়েছে!`;
+      setActionBanner({ type: 'ok', text: okMsg });
+      setPaymentStatus((prev) => ({ ...prev, [acc.id]: { type: 'ok', text: 'সেভ হয়েছে!' } }));
     } catch (err) {
-      setActionBanner({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'নাম্বার সেভ করা যায়নি।',
-      });
+      const errMsg = err instanceof Error ? err.message : 'নাম্বার সেভ করা যায়নি।';
+      setActionBanner({ type: 'err', text: errMsg });
+      setPaymentStatus((prev) => ({ ...prev, [acc.id]: { type: 'err', text: errMsg } }));
     } finally {
       setSavingPaymentId(null);
     }
@@ -551,25 +557,25 @@ export function AdminPage() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6 pb-24 lg:pb-8">
       {/* Top Admin Header */}
-      <div className="rounded-2xl bg-gradient-to-r from-[#0B1713] via-[#0E241C] to-[#0B1713] border border-[#D4AF37]/30 p-4 md:p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-2xl bg-gradient-to-r from-[#0B1713] via-[#0E241C] to-[#0B1713] border border-[#D4AF37]/30 p-3.5 md:p-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs text-[#D4AF37] font-medium mb-1">
+          <p className="text-[11px] text-[#D4AF37] font-medium mb-0.5">
             সদস্য, লেনদেন ও গেম নিয়ন্ত্রণ কেন্দ্র
           </p>
-          <h1 className="font-sans text-2xl md:text-3xl font-bold text-[#F5F2EA]">
-            BDKING99 অ্যাডমিন কন্ট্রোল প্যানেল
+          <h1 className="font-sans text-lg sm:text-2xl md:text-3xl font-bold text-[#F5F2EA]">
+            BDKING99 অ্যাডমিন প্যানেল
           </h1>
         </div>
         <button
           type="button"
           disabled={dataLoading}
           onClick={() => void loadOverview()}
-          className="min-h-[40px] px-4 rounded-xl bg-[#0E4D39] border border-[#D4AF37]/40 text-xs font-semibold text-[#F6DC8C] flex items-center gap-2 hover:bg-[#136148] cursor-pointer disabled:opacity-50"
+          className="min-h-[38px] px-3.5 rounded-xl bg-[#0E4D39] border border-[#D4AF37]/40 text-xs font-semibold text-[#F6DC8C] flex items-center gap-1.5 hover:bg-[#136148] cursor-pointer disabled:opacity-50"
         >
-          <RefreshCw className={`w-4 h-4 ${dataLoading ? 'animate-spin' : ''}`} />
-          <span>তথ্য রিফ্রেশ করুন</span>
+          <RefreshCw className={`w-3.5 h-3.5 ${dataLoading ? 'animate-spin' : ''}`} />
+          <span>রিফ্রেশ</span>
         </button>
       </div>
 
@@ -636,22 +642,24 @@ export function AdminPage() {
         </div>
       )}
 
-      {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+      {/* Navigation Tabs (All visible on mobile without sideways scroll) */}
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2">
         {[
-          { id: 'users' as AdminTab, label: `মেম্বার নিয়ন্ত্রণ (${users.length})` },
-          { id: 'transactions' as AdminTab, label: `জমা ও উত্তোলন (${pendingCount} অপেক্ষমান)` },
           { id: 'payments' as AdminTab, label: 'বিকাশ / নগদ নাম্বার' },
-          { id: 'overview' as AdminTab, label: 'পরিসংখ্যান' },
+          { id: 'users' as AdminTab, label: `মেম্বার নিয়ন্ত্রণ (${users.length})` },
+          { id: 'transactions' as AdminTab, label: `জমা ও উত্তোলন (${pendingCount})` },
           { id: 'games' as AdminTab, label: 'গেম সেটিংস' },
           { id: 'sports' as AdminTab, label: 'স্পোর্টস সেটেলমেন্ট' },
+          { id: 'overview' as AdminTab, label: 'পরিসংখ্যান' },
           { id: 'referrals' as AdminTab, label: `রেফারেল (${referrals.length})` },
-        ].map((item) => (
+        ].map((item, idx, arr) => (
           <button
             key={item.id}
             type="button"
             onClick={() => setTab(item.id)}
-            className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 border cursor-pointer transition-colors ${
+            className={`min-h-[42px] px-3 rounded-xl text-xs font-semibold text-center border cursor-pointer transition-colors ${
+              idx === arr.length - 1 ? 'col-span-2 sm:col-span-1' : ''
+            } ${
               tab === item.id
                 ? 'bg-[#0E4D39] border-[#D4AF37] text-[#F6DC8C]'
                 : 'bg-[#0D1411] border-emerald-900/50 text-[#B9C4BE] hover:text-white'
@@ -1014,10 +1022,19 @@ export function AdminPage() {
                   type="button"
                   disabled={savingPaymentId === acc.id}
                   onClick={() => void handleSaveDepositAccount(acc)}
-                  className="w-full min-h-[38px] rounded-lg bg-gold-metallic text-[#070A09] font-bold text-xs hover:brightness-110 disabled:opacity-50 cursor-pointer"
+                  className="w-full min-h-[40px] rounded-lg bg-gold-metallic text-[#070A09] font-bold text-xs hover:brightness-110 disabled:opacity-50 cursor-pointer"
                 >
                   {savingPaymentId === acc.id ? 'সেভ হচ্ছে...' : 'নাম্বার সেভ করুন'}
                 </button>
+                {paymentStatus[acc.id] && (
+                  <p
+                    className={`text-xs font-semibold text-center ${
+                      paymentStatus[acc.id].type === 'ok' ? 'text-emerald-400' : 'text-red-400'
+                    }`}
+                  >
+                    {paymentStatus[acc.id].text}
+                  </p>
+                )}
               </div>
             ))}
           </div>

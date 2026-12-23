@@ -472,7 +472,10 @@ class DemoStore {
   }
 
   private normalizePhone(raw: string): string {
-    let cleaned = raw.replace(/[\s\-().]/g, '').trim();
+    const withAsciiDigits = raw.replace(/[০-৯]/g, (d) =>
+      String('০১২৩৪৫৬৭৮৯'.indexOf(d))
+    );
+    let cleaned = withAsciiDigits.replace(/[\s\-().]/g, '').trim();
     if (cleaned.startsWith('+880')) {
       cleaned = `0${cleaned.slice(4)}`;
     } else if (cleaned.startsWith('880') && cleaned.length >= 13) {
