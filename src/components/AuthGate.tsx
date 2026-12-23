@@ -128,7 +128,7 @@ export function AuthGate() {
             BDKING99
           </h1>
           <p className="text-xs text-[#95A79E] mt-1.5">
-            Virtual Coin Simulation · Sign In to Continue
+            Entertainment Games · Play with Virtual Coins
           </p>
         </div>
 
@@ -293,7 +293,7 @@ export function AuthGate() {
             </form>
 
             <div className="mt-6 pt-4 border-t border-emerald-950 flex items-center justify-between text-xs text-[#7E9087]">
-              <span>Virtual Coins Only · No Real Money</span>
+              <span className="text-[11px] text-[#7E9087]">Game Credits · Entertainment Only</span>
               <button
                 type="button"
                 onClick={() => {
