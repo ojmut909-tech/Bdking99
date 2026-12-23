@@ -201,6 +201,18 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "referrerId", "referrerUsername", "referredUserId", "referredUsername", "bonusCoins", "status", "createdAt"]
+    },
+    "UserLookup": {
+      "title": "UserLookup",
+      "description": "Exact-match username lookup entry enabling username + password login without collection listing.",
+      "type": "object",
+      "properties": {
+        "lookupKey": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 20, "pattern": "^[0-9]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["lookupKey", "userId", "phone", "createdAt"]
     }
   },
   "firestore": {
@@ -251,6 +263,10 @@
     "/referrals/{referralId}": {
       "schema": { "$ref": "ReferralRecord" },
       "description": "Referral bonus records."
+    },
+    "/userLookups/{lookupKey}": {
+      "schema": { "$ref": "UserLookup" },
+      "description": "Exact-match username lookup map for username+password login (get-only, list disabled)."
     }
   }
 }

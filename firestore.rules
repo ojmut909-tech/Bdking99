@@ -225,6 +225,16 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidUserLookup(data, lookupKey) {
+      return data.keys().hasAll(['lookupKey', 'userId', 'phone', 'createdAt'])
+        && data.keys().hasOnly(['lookupKey', 'userId', 'phone', 'createdAt'])
+        && isValidId(data.lookupKey)
+        && data.lookupKey == lookupKey
+        && isValidId(data.userId)
+        && data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 && data.phone.matches('^[0-9]+$')
+        && data.createdAt is timestamp;
+    }
+
     // ---- Startup Health Check Document ----
     match /test/connection {
       allow get: if true;
@@ -243,7 +253,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin() || (isSignedIn() && existing().id == request.auth.uid);
-      allow create: if isVerified()
+      allow create: if isSignedIn()
         && isValidId(userId)
         && isValidUserProfile(incoming(), userId)
         && incoming().createdAt == request.time
@@ -252,7 +262,7 @@ service cloud.firestore {
           (isOwner(userId) && incoming().role == 'user' && incoming().status == 'active') ||
           (isBootstrappedAdmin() && isOwner(userId) && incoming().role == 'admin' && incoming().status == 'active')
         );
-      allow update: if isVerified()
+      allow update: if isSignedIn()
         && isValidId(userId)
         && isValidUserProfile(incoming(), userId)
         && incoming().id == existing().id
@@ -269,14 +279,14 @@ service cloud.firestore {
       match /private/{docId} {
         allow get: if isSignedIn() && isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
         allow list: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
-        allow create: if isVerified()
+        allow create: if isSignedIn()
           && isValidId(userId)
           && isValidId(docId)
           && docId == 'info'
           && (isOwner(userId) || isAdmin())
           && isValidPrivateInfo(incoming(), userId)
           && incoming().updatedAt == request.time;
-        allow update: if isVerified()
+        allow update: if isSignedIn()
           && isValidId(userId)
           && isValidId(docId)
           && docId == 'info'
@@ -295,7 +305,7 @@ service cloud.firestore {
     match /wallets/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
-      allow create: if isVerified()
+      allow create: if isSignedIn()
         && isValidId(userId)
         && isOwner(userId)
         && isValidWallet(incoming(), userId)
@@ -305,7 +315,7 @@ service cloud.firestore {
         && incoming().totalWagered == 0
         && incoming().totalWon == 0
         && incoming().updatedAt == request.time;
-      allow update: if isVerified()
+      allow update: if isSignedIn()
         && isValidId(userId)
         && isValidWallet(incoming(), userId)
         && incoming().userId == existing().userId
@@ -321,7 +331,7 @@ service cloud.firestore {
     match /boundWallets/{walletId} {
       allow get: if isSignedIn() && isValidId(walletId) && (existing().userId == request.auth.uid || isAdmin());
       allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
-      allow create: if isVerified()
+      allow create: if isSignedIn()
         && isValidId(walletId)
         && isValidBoundWallet(incoming(), walletId)
         && incoming().userId == request.auth.uid
@@ -391,7 +401,7 @@ service cloud.firestore {
     match /transactions/{txId} {
       allow get: if isSignedIn() && isValidId(txId) && (existing().userId == request.auth.uid || isAdmin());
       allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
-      allow create: if isVerified()
+      allow create: if isSignedIn()
         && isValidId(txId)
         && isValidTransaction(incoming(), txId)
         && incoming().createdAt == request.time
@@ -401,7 +411,7 @@ service cloud.firestore {
           (incoming().userId == request.auth.uid && incoming().type in ['deposit_demo', 'withdraw_demo'] && incoming().status == 'pending' && incoming().adminNote == '') ||
           (incoming().userId == request.auth.uid && incoming().type == 'deposit_demo' && incoming().status == 'approved' && incoming().amount == 1000 && incoming().channel == 'Instant Coin Refill')
         );
-      allow update: if isVerified()
+      allow update: if isAdmin()
         && isValidId(txId)
         && isValidTransaction(incoming(), txId)
         && incoming().id == existing().id
@@ -410,7 +420,6 @@ service cloud.firestore {
         && incoming().amount == existing().amount
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && isAdmin()
         && (
           existing().status == 'pending' ||
           incoming().diff(existing()).affectedKeys().hasOnly(['adminNote', 'updatedAt'])
@@ -423,7 +432,7 @@ service cloud.firestore {
     match /gameHistory/{entryId} {
       allow get: if isSignedIn() && isValidId(entryId) && (existing().userId == request.auth.uid || isAdmin());
       allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
-      allow create: if isVerified()
+      allow create: if isSignedIn()
         && isValidId(entryId)
         && isValidGameHistory(incoming(), entryId)
         && incoming().userId == request.auth.uid
@@ -443,7 +452,7 @@ service cloud.firestore {
     match /predictions/{predictionId} {
       allow get: if isSignedIn() && isValidId(predictionId) && (existing().userId == request.auth.uid || isAdmin());
       allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
-      allow create: if isVerified()
+      allow create: if isSignedIn()
         && isValidId(predictionId)
         && isValidPrediction(incoming(), predictionId)
         && incoming().userId == request.auth.uid
@@ -452,7 +461,7 @@ service cloud.firestore {
         && incoming().isSimulation == true
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if isVerified()
+      allow update: if isSignedIn()
         && isValidId(predictionId)
         && isValidPrediction(incoming(), predictionId)
         && incoming().id == existing().id
@@ -472,13 +481,26 @@ service cloud.firestore {
     match /referrals/{referralId} {
       allow get: if isSignedIn() && isValidId(referralId) && (existing().referrerId == request.auth.uid || existing().referredUserId == request.auth.uid || isAdmin());
       allow list: if isAdmin() || (isSignedIn() && existing().referrerId == request.auth.uid);
-      allow create: if isVerified()
+      allow create: if isSignedIn()
         && isValidId(referralId)
         && isValidReferral(incoming(), referralId)
         && (incoming().referredUserId == request.auth.uid || isAdmin())
         && incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isAdmin() && isValidId(referralId);
+    }
+
+    // ---- Exact-match Username Login Lookup (No Listing / Enumeration) ----
+    match /userLookups/{lookupKey} {
+      allow get: if isValidId(lookupKey);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(lookupKey)
+        && isValidUserLookup(incoming(), lookupKey)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(lookupKey);
     }
   }
 }

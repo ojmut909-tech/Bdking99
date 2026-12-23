@@ -2,7 +2,12 @@ import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { auth, googleProvider } from '../firebase';
 import { api } from '../lib/api';
-import { ensureUserProfileAndWallet, getAccountDashboardFs } from '../lib/firestoreStore';
+import {
+  ensureUserProfileAndWallet,
+  getAccountDashboardFs,
+  loginMemberFs,
+  registerMemberFs,
+} from '../lib/firestoreStore';
 import type {
   BoundWallet,
   DemoTransaction,
@@ -41,6 +46,13 @@ interface AuthContextValue {
   setActivePage: (page: NavPage) => void;
   refreshCatalog: () => Promise<void>;
   refreshAccount: () => Promise<void>;
+  registerWithPhone: (payload: {
+    username: string;
+    phone: string;
+    password: string;
+    referralCode?: string;
+  }) => Promise<UserAccount>;
+  loginWithPhone: (payload: { identifier: string; password: string }) => Promise<UserAccount>;
   signInWithGoogle: () => Promise<UserAccount>;
   applySession: (token: string, user: UserAccount, wallet: WalletAccount | null) => Promise<void>;
   updateWallet: (wallet: WalletAccount) => void;
@@ -123,10 +135,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void refreshCatalog();
   }, [refreshCatalog]);
 
+  const registeringRef = React.useRef(false);
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       try {
         if (fbUser) {
+          if (registeringRef.current) return;
           const profile = await ensureUserProfileAndWallet(fbUser);
           setUser(profile.user);
           setWallet(profile.wallet);
@@ -144,6 +159,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     return () => unsubscribe();
   }, [clearAccountState, refreshAccount]);
+
+  const registerWithPhone = useCallback(
+    async (payload: {
+      username: string;
+      phone: string;
+      password: string;
+      referralCode?: string;
+    }): Promise<UserAccount> => {
+      registeringRef.current = true;
+      try {
+        const profile = await registerMemberFs(payload);
+        setUser(profile.user);
+        setWallet(profile.wallet);
+        setAuthModalOpen(false);
+        await refreshAccount(profile);
+        return profile.user;
+      } finally {
+        registeringRef.current = false;
+      }
+    },
+    [refreshAccount]
+  );
+
+  const loginWithPhone = useCallback(
+    async (payload: { identifier: string; password: string }): Promise<UserAccount> => {
+      const profile = await loginMemberFs(payload);
+      setUser(profile.user);
+      setWallet(profile.wallet);
+      setAuthModalOpen(false);
+      await refreshAccount(profile);
+      return profile.user;
+    },
+    [refreshAccount]
+  );
 
   const signInWithGoogle = useCallback(async (): Promise<UserAccount> => {
     const result = await signInWithPopup(auth, googleProvider);
@@ -239,6 +288,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setActivePage,
         refreshCatalog,
         refreshAccount,
+        registerWithPhone,
+        loginWithPhone,
         signInWithGoogle,
         applySession,
         updateWallet,

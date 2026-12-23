@@ -1,4 +1,8 @@
-import type { User as FirebaseUser } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  type User as FirebaseUser,
+} from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -231,6 +235,8 @@ function makeReferralCode(rawUid: string): string {
   return `KING${clean || '9901'}`;
 }
 
+const MEMBER_EMAIL_DOMAIN = 'members.bdking99.app';
+
 function normalizePhone(raw: string): string {
   const withAscii = raw.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
   let cleaned = withAscii.replace(/[\s\-().]/g, '').trim();
@@ -239,9 +245,34 @@ function normalizePhone(raw: string): string {
   return cleaned;
 }
 
+function phoneToInternalEmail(cleanPhone: string): string {
+  return `${cleanPhone}@${MEMBER_EMAIL_DOMAIN}`;
+}
+
+function extractPhoneFromInternalEmail(email: string | null | undefined): string {
+  if (!email) return '';
+  const suffix = `@${MEMBER_EMAIL_DOMAIN}`;
+  if (email.toLowerCase().endsWith(suffix)) {
+    const prefix = email.slice(0, email.length - suffix.length);
+    return /^[0-9]{8,20}$/.test(prefix) ? prefix : '';
+  }
+  return '';
+}
+
+function toUsernameLookupKey(raw: string): string {
+  const clean = raw.trim().toLowerCase();
+  if (/^[a-z0-9_]{2,32}$/.test(clean)) {
+    return `u_${clean}`;
+  }
+  const bytes = new TextEncoder().encode(clean);
+  let hex = '';
+  for (const b of bytes) hex += b.toString(16).padStart(2, '0');
+  return `uh_${hex.slice(0, 118)}`;
+}
+
 function requireCurrentUser(): FirebaseUser {
   const u = auth.currentUser;
-  if (!u) throw new Error('অনুগ্রহ করে প্রথমে Google দিয়ে লগইন করুন।');
+  if (!u) throw new Error('অনুগ্রহ করে প্রথমে লগইন করুন।');
   return u;
 }
 
@@ -431,10 +462,11 @@ async function ensureUserProfileAndWalletImpl(
   }
 
   if (!privateData) {
+    const derivedPhone = extractPhoneFromInternalEmail(fbUser.email);
     const pPayload = {
       ownerId: fbUser.uid,
-      email: (fbUser.email || '').slice(0, 160),
-      phone: '',
+      email: derivedPhone ? '' : (fbUser.email || '').slice(0, 160),
+      phone: derivedPhone,
       updatedAt: serverTimestamp(),
     };
     try {
@@ -476,6 +508,191 @@ async function ensureUserProfileAndWalletImpl(
     user: adminRole ? { ...mappedUser, role: 'admin' } : mappedUser,
     wallet: mapWalletDoc(fbUser.uid, walletData ?? {}),
   };
+}
+
+// ---- Username + Phone + Password Member Auth ----
+export function mapMemberAuthError(error: unknown): string {
+  const code =
+    typeof error === 'object' && error && 'code' in error ? String((error as { code: unknown }).code) : '';
+  const msg = error instanceof Error ? error.message : String(error);
+
+  if (code === 'auth/email-already-in-use' || msg.includes('email-already-in-use')) {
+    return 'এই ফোন নাম্বার দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। অনুগ্রহ করে Login করুন।';
+  }
+  if (
+    code === 'auth/invalid-credential' ||
+    code === 'auth/wrong-password' ||
+    msg.includes('invalid-credential') ||
+    msg.includes('wrong-password')
+  ) {
+    return 'ফোন নাম্বার বা পাসওয়ার্ড ভুল হয়েছে। আবার চেষ্টা করুন।';
+  }
+  if (code === 'auth/user-not-found' || msg.includes('user-not-found')) {
+    return 'এই ফোন নাম্বার বা ইউজারনেমে কোনো অ্যাকাউন্ট পাওয়া যায়নি। নতুন হলে Sign Up করুন।';
+  }
+  if (code === 'auth/weak-password' || msg.includes('weak-password')) {
+    return 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।';
+  }
+  if (code === 'auth/operation-not-allowed' || msg.includes('operation-not-allowed')) {
+    return 'Firebase Console-এ Email/Password লগইন এখনো চালু করা হয়নি (Authentication → Sign-in method → Email/Password Enable করুন)।';
+  }
+  if (code === 'auth/too-many-requests' || msg.includes('too-many-requests')) {
+    return 'অনেকবার ভুল চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।';
+  }
+  if (code === 'auth/network-request-failed' || msg.includes('network-request-failed')) {
+    return 'ইন্টারনেট সংযোগে সমস্যা হচ্ছে। অনুগ্রহ করে আবার চেষ্টা করুন।';
+  }
+  return msg || 'লগইন সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
+}
+
+export async function registerMemberFs(payload: {
+  username: string;
+  phone: string;
+  password: string;
+  referralCode?: string;
+}): Promise<{ user: UserAccount; wallet: WalletAccount }> {
+  const cleanUsername = payload.username.trim();
+  if (cleanUsername.length < 3 || cleanUsername.length > 24) {
+    throw new Error('ইউজারনেম ৩ থেকে ২৪ অক্ষরের মধ্যে হতে হবে।');
+  }
+
+  const cleanPhone = normalizePhone(payload.phone);
+  if (!/^01[3-9][0-9]{8}$/.test(cleanPhone) && !/^[0-9]{8,15}$/.test(cleanPhone)) {
+    throw new Error('সঠিক ১১ সংখ্যার মোবাইল নাম্বার দিন (যেমন 017XXXXXXXX)।');
+  }
+
+  if (payload.password.length < 6) {
+    throw new Error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+  }
+
+  const lookupKey = toUsernameLookupKey(cleanUsername);
+  try {
+    const existingLookup = await getDoc(doc(db, 'userLookups', lookupKey));
+    if (existingLookup.exists()) {
+      throw new Error('এই ইউজারনেমটি আগেই ব্যবহার করা হয়েছে। অন্য একটি ইউজারনেম দিন।');
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('আগেই ব্যবহার')) throw err;
+    console.warn('Lookup check skipped:', err);
+  }
+
+  const internalEmail = phoneToInternalEmail(cleanPhone);
+  let credUser: FirebaseUser;
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, internalEmail, payload.password);
+    credUser = cred.user;
+  } catch (error) {
+    throw new Error(mapMemberAuthError(error));
+  }
+
+  const refClean = (payload.referralCode || '').trim().toUpperCase().slice(0, 24);
+  const userPayload: Record<string, unknown> = {
+    id: credUser.uid,
+    uid: makeShortUid(credUser.uid),
+    username: cleanUsername.slice(0, 40),
+    role: 'user',
+    referralCode: makeReferralCode(credUser.uid),
+    ...(refClean ? { referredBy: refClean } : {}),
+    status: 'active',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'users', credUser.uid), userPayload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `users/${credUser.uid}`);
+  }
+
+  const privPayload = {
+    ownerId: credUser.uid,
+    email: '',
+    phone: cleanPhone,
+    updatedAt: serverTimestamp(),
+  };
+  try {
+    await setDoc(doc(db, 'users', credUser.uid, 'private', 'info'), privPayload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `users/${credUser.uid}/private/info`);
+  }
+
+  const walletPayload = {
+    userId: credUser.uid,
+    balance: 5000,
+    totalDeposited: 0,
+    totalWithdrawn: 0,
+    totalWagered: 0,
+    totalWon: 0,
+    updatedAt: serverTimestamp(),
+  };
+  try {
+    await setDoc(doc(db, 'wallets', credUser.uid), walletPayload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `wallets/${credUser.uid}`);
+  }
+
+  try {
+    await setDoc(doc(db, 'userLookups', lookupKey), {
+      lookupKey,
+      userId: credUser.uid,
+      phone: cleanPhone,
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    console.warn('Could not save username lookup entry:', error);
+  }
+
+  const nowIso = new Date().toISOString();
+  return {
+    user: mapUserDoc(credUser.uid, { ...userPayload, createdAt: nowIso, updatedAt: nowIso }, privPayload),
+    wallet: mapWalletDoc(credUser.uid, { ...walletPayload, updatedAt: nowIso }),
+  };
+}
+
+export async function loginMemberFs(payload: {
+  identifier: string;
+  password: string;
+}): Promise<{ user: UserAccount; wallet: WalletAccount }> {
+  const rawId = payload.identifier.trim();
+  if (!rawId) {
+    throw new Error('আপনার ফোন নাম্বার বা ইউজারনেম দিন।');
+  }
+  if (!payload.password || payload.password.length < 6) {
+    throw new Error('সঠিক পাসওয়ার্ড দিন (কমপক্ষে ৬ অক্ষর)।');
+  }
+
+  const maybePhone = normalizePhone(rawId);
+  let targetPhone = '';
+  if (/^01[3-9][0-9]{8}$/.test(maybePhone) || /^[0-9]{8,15}$/.test(maybePhone)) {
+    targetPhone = maybePhone;
+  } else {
+    const lookupKey = toUsernameLookupKey(rawId);
+    let snap;
+    try {
+      snap = await getDoc(doc(db, 'userLookups', lookupKey));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, `userLookups/${lookupKey}`);
+    }
+    if (!snap.exists()) {
+      throw new Error('এই ফোন নাম্বার বা ইউজারনেমে কোনো অ্যাকাউন্ট পাওয়া যায়নি। নতুন হলে Sign Up করুন।');
+    }
+    const foundPhone = String(snap.data().phone || '');
+    if (!/^[0-9]{8,20}$/.test(foundPhone)) {
+      throw new Error('এই অ্যাকাউন্টের ফোন নাম্বার পাওয়া যায়নি। ফোন নাম্বার দিয়ে লগইন করুন।');
+    }
+    targetPhone = foundPhone;
+  }
+
+  const internalEmail = phoneToInternalEmail(targetPhone);
+  let credUser: FirebaseUser;
+  try {
+    const cred = await signInWithEmailAndPassword(auth, internalEmail, payload.password);
+    credUser = cred.user;
+  } catch (error) {
+    throw new Error(mapMemberAuthError(error));
+  }
+
+  return ensureUserProfileAndWallet(credUser);
 }
 
 export async function getPublicCatalogFs(): Promise<{

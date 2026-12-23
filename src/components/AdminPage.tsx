@@ -1285,7 +1285,7 @@ export function AdminPage() {
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <p className="text-xs text-[#95A79E] leading-relaxed">
-                        মেম্বাররা Google Sign-In ব্যবহার করেন — পাসওয়ার্ড ও সিকিউরিটি Google অ্যাকাউন্ট থেকেই নিয়ন্ত্রিত হয়।
+                        মেম্বারদের অ্যাকাউন্ট ও পাসওয়ার্ড নিরাপদে Firebase ক্লাউড Auth-এ সংরক্ষিত থাকে। আপনি এখান থেকে যেকোনো সময় আইডি স্থগিত বা সক্রিয় করতে পারবেন।
                       </p>
 
                       {memberDetail.user.role !== 'admin' && (

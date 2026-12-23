@@ -1,5 +1,5 @@
-import { AlertCircle, ArrowLeft, Lock } from 'lucide-react';
-import React, { useState } from 'react';
+import { AlertCircle, ArrowLeft, Eye, EyeOff, Lock } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 
 function GoogleIcon() {
@@ -28,7 +28,7 @@ function GoogleIcon() {
 function formatGoogleAuthError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err);
   if (raw.includes('auth/unauthorized-domain')) {
-    return 'এই ডোমেইনটি Firebase Authorized Domains-এ যুক্ত করা হয়নি। Firebase Console → Authentication → Settings → Authorized domains-এ আপনার ডোমেইনটি যোগ করুন।';
+    return 'এই ডোমেইনটি Firebase Authorized Domains-এ যুক্ত করা হয়নি।';
   }
   if (raw.includes('auth/popup-closed-by-user')) {
     return 'লগইন পপ-আপটি বন্ধ হয়ে গেছে। অনুগ্রহ করে আবার চেষ্টা করুন।';
@@ -36,27 +36,63 @@ function formatGoogleAuthError(err: unknown): string {
   if (raw.includes('auth/popup-blocked')) {
     return 'ব্রাউজার পপ-আপ ব্লক করেছে। অনুগ্রহ করে পপ-আপ অনুমতি দিয়ে আবার চেষ্টা করুন।';
   }
-  if (raw.includes('auth/network-request-failed')) {
-    return 'ইন্টারনেট সংযোগে সমস্যা হচ্ছে। অনুগ্রহ করে আবার চেষ্টা করুন।';
-  }
-  return 'লগইন সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
+  return 'অ্যাডমিন লগইন সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
 }
 
 export function AuthGate() {
-  const { signInWithGoogle } = useAuth();
+  const { registerWithPhone, loginWithPhone, signInWithGoogle } = useAuth();
 
-  const [isAdminView, setIsAdminView] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return (
+  const [view, setView] = useState<'login' | 'register' | 'admin'>(() => {
+    if (typeof window === 'undefined') return 'login';
+    const isAdminUrl =
       window.location.pathname === '/admin' ||
       new URLSearchParams(window.location.search).get('admin') === '1' ||
-      window.location.hash === '#admin'
-    );
+      window.location.hash === '#admin';
+    return isAdminUrl ? 'admin' : 'login';
   });
+
+  const [identifier, setIdentifier] = useState('');
+  const [username, setUsername] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [referralCode, setReferralCode] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return (new URLSearchParams(window.location.search).get('ref') || '').toUpperCase();
+  });
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleGoogleLogin = async () => {
+  useEffect(() => {
+    if (referralCode) {
+      setView('register');
+    }
+  }, [referralCode]);
+
+  const handleMemberSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      if (view === 'login') {
+        await loginWithPhone({ identifier, password });
+      } else {
+        await registerWithPhone({
+          username,
+          phone,
+          password,
+          referralCode: referralCode.trim() || undefined,
+        });
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'লগইন সম্পন্ন করা যায়নি।');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAdminGoogleLogin = async () => {
     setError(null);
     setLoading(true);
     try {
@@ -87,45 +123,173 @@ export function AuthGate() {
           </p>
         </div>
 
-        {!isAdminView ? (
-          <div className="space-y-5">
-            <div className="text-center space-y-1.5">
-              <h2 className="font-sans text-lg font-bold text-[#F5F2EA]">
-                স্বাগতম! আপনার অ্যাকাউন্টে প্রবেশ করুন
-              </h2>
-              <p className="text-xs text-[#95A79E] leading-relaxed">
-                Google দিয়ে এক ক্লিকেই লগইন বা নতুন অ্যাকাউন্ট খুলুন। আপনার ব্যালেন্স ও তথ্য সব মোবাইলেই নিরাপদে থাকবে।
-              </p>
+        {view !== 'admin' ? (
+          <>
+            {/* Login / Sign Up Switcher */}
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#070A09] border border-emerald-950 mb-6">
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setView('login');
+                }}
+                className={`min-h-[44px] rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                  view === 'login'
+                    ? 'bg-[#0E4D39] text-[#F6DC8C]'
+                    : 'text-[#95A79E] hover:text-white'
+                }`}
+              >
+                Login
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setView('register');
+                }}
+                className={`min-h-[44px] rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                  view === 'register'
+                    ? 'bg-[#0E4D39] text-[#F6DC8C]'
+                    : 'text-[#95A79E] hover:text-white'
+                }`}
+              >
+                Sign Up
+              </button>
             </div>
 
             {error && (
-              <div className="p-3 rounded-xl bg-red-950/60 border border-red-700/50 flex items-start gap-2.5 text-xs text-red-200 leading-relaxed">
-                <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                <span>{error}</span>
+              <div className="mb-4 p-3 rounded-lg bg-red-950/60 border border-red-700/50 text-xs text-red-200 space-y-2">
+                <div className="flex items-start gap-2.5">
+                  <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                  <span>{error}</span>
+                </div>
+                {view === 'login' && error.includes('পাওয়া যায়নি') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const trimmed = identifier.trim();
+                      if (/^\+?[0-9০-৯\s\-]{8,16}$/.test(trimmed)) {
+                        setPhone(trimmed);
+                      } else if (trimmed.length >= 3) {
+                        setUsername(trimmed);
+                      }
+                      setError(null);
+                      setView('register');
+                    }}
+                    className="w-full py-2 rounded-md bg-[#0E4D39] text-[#F6DC8C] font-semibold hover:brightness-110 transition-all cursor-pointer"
+                  >
+                    এই তথ্য দিয়ে নতুন Sign Up করুন →
+                  </button>
+                )}
               </div>
             )}
 
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => void handleGoogleLogin()}
-              className="w-full min-h-[48px] px-4 rounded-xl bg-white hover:bg-gray-100 text-[#1F2937] font-semibold text-sm flex items-center justify-center gap-3 shadow-lg disabled:opacity-60 transition-all cursor-pointer"
-            >
-              <GoogleIcon />
-              <span>{loading ? 'লগইন হচ্ছে...' : 'Google দিয়ে লগইন / সাইন আপ করুন'}</span>
-            </button>
+            <form onSubmit={handleMemberSubmit} className="space-y-4">
+              {view === 'login' ? (
+                <div>
+                  <label className="block text-xs font-medium text-[#B9C4BE] mb-1.5">
+                    Phone Number or Username
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    placeholder="017XXXXXXXX or username"
+                    className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#070A09] border border-emerald-900/60 text-sm text-[#F5F2EA] placeholder:text-[#5F7068] focus:outline-none focus:border-[#D4AF37]"
+                  />
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-xs font-medium text-[#B9C4BE] mb-1.5">
+                      Username
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      minLength={3}
+                      maxLength={24}
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      placeholder="Choose a username"
+                      className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#070A09] border border-emerald-900/60 text-sm text-[#F5F2EA] placeholder:text-[#5F7068] focus:outline-none focus:border-[#D4AF37]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#B9C4BE] mb-1.5">
+                      Phone Number
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="017XXXXXXXX"
+                      className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#070A09] border border-emerald-900/60 text-sm font-mono-tabular text-[#F5F2EA] placeholder:text-[#5F7068] focus:outline-none focus:border-[#D4AF37]"
+                    />
+                  </div>
+                </>
+              )}
 
-            <div className="pt-4 border-t border-emerald-950 flex items-center justify-center">
+              <div>
+                <label className="block text-xs font-medium text-[#B9C4BE] mb-1.5">Password</label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Minimum 6 characters"
+                    className="w-full min-h-[44px] pl-3.5 pr-11 rounded-lg bg-[#070A09] border border-emerald-900/60 text-sm text-[#F5F2EA] placeholder:text-[#5F7068] focus:outline-none focus:border-[#D4AF37]"
+                  />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword((s) => !s)}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-md flex items-center justify-center text-[#95A79E] hover:text-white cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              {view === 'register' && (
+                <div>
+                  <label className="block text-xs font-medium text-[#B9C4BE] mb-1.5">
+                    Referral Code (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={referralCode}
+                    onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                    placeholder="KINGXXXXXX"
+                    className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#070A09] border border-emerald-900/60 text-sm font-mono-tabular text-[#F5F2EA] placeholder:text-[#5F7068] focus:outline-none focus:border-[#D4AF37]"
+                  />
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full min-h-[46px] rounded-lg bg-gold-metallic text-[#070A09] font-semibold text-sm hover:brightness-110 disabled:opacity-60 transition-all cursor-pointer"
+              >
+                {loading ? 'Please wait...' : view === 'login' ? 'Login' : 'Sign Up'}
+              </button>
+            </form>
+
+            <div className="mt-6 pt-4 border-t border-emerald-950 flex items-center justify-center text-xs text-[#7E9087]">
               <span className="text-[11px] text-[#7E9087]">Game Credits · Entertainment Only</span>
             </div>
-          </div>
+          </>
         ) : (
           <div className="space-y-5">
             <button
               type="button"
               onClick={() => {
                 setError(null);
-                setIsAdminView(false);
+                setView('login');
               }}
               className="inline-flex items-center gap-1.5 text-xs text-[#95A79E] hover:text-white cursor-pointer"
             >
@@ -152,7 +316,7 @@ export function AuthGate() {
             <button
               type="button"
               disabled={loading}
-              onClick={() => void handleGoogleLogin()}
+              onClick={() => void handleAdminGoogleLogin()}
               className="w-full min-h-[48px] px-4 rounded-xl bg-gold-metallic hover:brightness-110 text-[#070A09] font-bold text-sm flex items-center justify-center gap-3 shadow-lg disabled:opacity-60 transition-all cursor-pointer"
             >
               <GoogleIcon />
