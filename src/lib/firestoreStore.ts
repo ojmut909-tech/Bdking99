@@ -327,7 +327,23 @@ function mapUserDoc(
 }
 
 // ---- Bootstrapping & Public Reads ----
+const inFlightEnsure = new Map<string, Promise<{ user: UserAccount; wallet: WalletAccount }>>();
+const ensuredAdminUids = new Set<string>();
+
 export async function ensureUserProfileAndWallet(
+  fbUser: FirebaseUser
+): Promise<{ user: UserAccount; wallet: WalletAccount }> {
+  const existing = inFlightEnsure.get(fbUser.uid);
+  if (existing) return existing;
+
+  const promise = ensureUserProfileAndWalletImpl(fbUser).finally(() => {
+    inFlightEnsure.delete(fbUser.uid);
+  });
+  inFlightEnsure.set(fbUser.uid, promise);
+  return promise;
+}
+
+async function ensureUserProfileAndWalletImpl(
   fbUser: FirebaseUser
 ): Promise<{ user: UserAccount; wallet: WalletAccount }> {
   const userPath = `users/${fbUser.uid}`;
@@ -335,21 +351,41 @@ export async function ensureUserProfileAndWallet(
   const walletPath = `wallets/${fbUser.uid}`;
   const adminRole = isBootstrappedAdminUser(fbUser);
 
-  // Check if admin registry doc needs creating
-  if (adminRole) {
+  // Register bootstrapped admin doc once (avoiding concurrent setDoc updates that fail immutable createdAt rule)
+  if (adminRole && !ensuredAdminUids.has(fbUser.uid)) {
     const adminPath = `admins/${fbUser.uid}`;
+    let adminExists = false;
     try {
       const aSnap = await getDoc(doc(db, 'admins', fbUser.uid));
-      if (!aSnap.exists()) {
+      adminExists = aSnap.exists();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, adminPath);
+    }
+
+    if (!adminExists) {
+      try {
         await setDoc(doc(db, 'admins', fbUser.uid), {
           uid: fbUser.uid,
-          email: (fbUser.email || BOOTSTRAPPED_ADMIN_EMAIL).slice(0, 120),
+          email: (fbUser.email || BOOTSTRAPPED_ADMIN_EMAIL).toLowerCase().slice(0, 120),
           createdAt: serverTimestamp(),
         });
+        adminExists = true;
+      } catch (error) {
+        // Re-check in case another tab/request created the doc simultaneously
+        try {
+          const retrySnap = await getDoc(doc(db, 'admins', fbUser.uid));
+          if (retrySnap.exists()) {
+            adminExists = true;
+          } else {
+            // Bootstrapped admin access still works via verified email in firestore.rules
+            console.warn('Could not write admins marker doc; continuing via verified admin email:', error);
+          }
+        } catch {
+          console.warn('Could not verify admins marker doc; continuing via verified admin email:', error);
+        }
       }
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, adminPath);
     }
+    if (adminExists) ensuredAdminUids.add(fbUser.uid);
   }
 
   let userData: Record<string, unknown> | null = null;
@@ -435,8 +471,9 @@ export async function ensureUserProfileAndWallet(
     }
   }
 
+  const mappedUser = mapUserDoc(fbUser.uid, userData ?? {}, privateData);
   return {
-    user: mapUserDoc(fbUser.uid, userData ?? {}, privateData),
+    user: adminRole ? { ...mappedUser, role: 'admin' } : mappedUser,
     wallet: mapWalletDoc(fbUser.uid, walletData ?? {}),
   };
 }
@@ -545,9 +582,12 @@ export function subscribeDepositAccountsFs(
 }
 
 // ---- Authenticated Member Dashboard ----
-export async function getAccountDashboardFs() {
+export async function getAccountDashboardFs(prefetched?: {
+  user: UserAccount;
+  wallet: WalletAccount;
+}) {
   const fbUser = requireCurrentUser();
-  const { user, wallet } = await ensureUserProfileAndWallet(fbUser);
+  const { user, wallet } = prefetched ?? (await ensureUserProfileAndWallet(fbUser));
 
   const [bwSnap, ghSnap, txSnap, prSnap, refSnap] = await Promise.all([
     getDocs(query(collection(db, 'boundWallets'), where('userId', '==', fbUser.uid), limit(20))).catch(

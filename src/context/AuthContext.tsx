@@ -2,7 +2,7 @@ import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { auth, googleProvider } from '../firebase';
 import { api } from '../lib/api';
-import { ensureUserProfileAndWallet } from '../lib/firestoreStore';
+import { ensureUserProfileAndWallet, getAccountDashboardFs } from '../lib/firestoreStore';
 import type {
   BoundWallet,
   DemoTransaction,
@@ -97,24 +97,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const refreshAccount = useCallback(async () => {
-    if (!auth.currentUser) {
-      clearAccountState();
-      return;
-    }
-    try {
-      const data = await api.getAccountDashboard();
-      setUser(data.user);
-      setWallet(data.wallet);
-      setBoundWallets(data.boundWallets || []);
-      setGameHistory(data.gameHistory);
-      setTransactions(data.transactions);
-      setPredictions(data.predictions);
-      setReferrals(data.referrals);
-    } catch (error) {
-      console.error('Failed to load Firestore account dashboard:', error);
-    }
-  }, [clearAccountState]);
+  const refreshAccount = useCallback(
+    async (prefetched?: { user: UserAccount; wallet: WalletAccount }) => {
+      if (!auth.currentUser) {
+        clearAccountState();
+        return;
+      }
+      try {
+        const data = await getAccountDashboardFs(prefetched);
+        setUser(data.user);
+        setWallet(data.wallet);
+        setBoundWallets(data.boundWallets || []);
+        setGameHistory(data.gameHistory);
+        setTransactions(data.transactions);
+        setPredictions(data.predictions);
+        setReferrals(data.referrals);
+      } catch (error) {
+        console.error('Failed to load Firestore account dashboard:', error);
+      }
+    },
+    [clearAccountState]
+  );
 
   useEffect(() => {
     void refreshCatalog();
@@ -124,10 +127,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       try {
         if (fbUser) {
-          const { user: u, wallet: w } = await ensureUserProfileAndWallet(fbUser);
-          setUser(u);
-          setWallet(w);
-          await refreshAccount();
+          const profile = await ensureUserProfileAndWallet(fbUser);
+          setUser(profile.user);
+          setWallet(profile.wallet);
+          await refreshAccount(profile);
         } else {
           clearAccountState();
         }
@@ -144,12 +147,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signInWithGoogle = useCallback(async (): Promise<UserAccount> => {
     const result = await signInWithPopup(auth, googleProvider);
-    const { user: u, wallet: w } = await ensureUserProfileAndWallet(result.user);
-    setUser(u);
-    setWallet(w);
+    const profile = await ensureUserProfileAndWallet(result.user);
+    setUser(profile.user);
+    setWallet(profile.wallet);
     setAuthModalOpen(false);
-    await refreshAccount();
-    return u;
+    await refreshAccount(profile);
+    return profile.user;
   }, [refreshAccount]);
 
   const applySession = useCallback(
