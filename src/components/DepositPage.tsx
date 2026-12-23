@@ -15,7 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { api, subscribeDepositAccountsFs } from '../lib/api';
 import type { DepositAccountConfig, DepositMethodId } from '../types';
 
-const PRESET_AMOUNTS = [300, 500, 800, 1000, 2000, 3000, 5000, 10000];
+const PRESET_AMOUNTS = [50, 100, 200, 300, 500, 1000, 2000, 3000, 5000, 10000];
 
 const FALLBACK_ACCOUNTS: DepositAccountConfig[] = [
   {
@@ -114,7 +114,7 @@ export function DepositPage() {
 
   const [accounts, setAccounts] = useState<DepositAccountConfig[]>(FALLBACK_ACCOUNTS);
   const [selectedId, setSelectedId] = useState<DepositMethodId>('bkash');
-  const [amountInput, setAmountInput] = useState<string>('300');
+  const [amountInput, setAmountInput] = useState<string>('50');
   const [step, setStep] = useState<1 | 2>(1);
 
   // Step 2 Payment Submission State
@@ -172,10 +172,10 @@ export function DepositPage() {
       });
       return;
     }
-    if (parsedAmount < 300 || parsedAmount > 100000) {
+    if (parsedAmount < 50 || parsedAmount > 100000) {
       setFeedback({
         type: 'err',
-        text: 'সর্বনিম্ন ডিপোজিট ৩০০ টাকা (৩০০ থেকে ১,০০,০০০ টাকা)।',
+        text: 'সর্বনিম্ন ডিপোজিট ৫০ টাকা (৫০ থেকে ১,০০,০০০ টাকা)।',
       });
       return;
     }
@@ -387,11 +387,16 @@ export function DepositPage() {
 
             {/* জমা পরিমাণ */}
             <section className="space-y-2.5">
-              <div className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#EF233C]" />
-                <h2 className="font-sans text-[13.5px] font-semibold text-[#222222]">
-                  জমা পরিমাণ
-                </h2>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#EF233C]" />
+                  <h2 className="font-sans text-[13.5px] font-semibold text-[#222222]">
+                    জমা পরিমাণ
+                  </h2>
+                </div>
+                <span className="px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-[10.5px] font-bold text-[#EF233C]">
+                  মিনিমাম ৳ ৫০
+                </span>
               </div>
 
               <div className="grid grid-cols-5 gap-2">
@@ -429,11 +434,11 @@ export function DepositPage() {
                 </span>
                 <input
                   type="number"
-                  min={300}
+                  min={50}
                   max={100000}
                   value={amountInput}
                   onChange={(e) => setAmountInput(e.target.value)}
-                  placeholder="৩০০ - ১,০০,০০০"
+                  placeholder="৫০ - ১,০০,০০০"
                   className="w-full min-h-[42px] pl-7 pr-3 rounded-xl bg-white border border-gray-200 text-sm tabular-nums font-semibold text-[#111827] focus:outline-none focus:border-[#EF233C]"
                 />
               </div>

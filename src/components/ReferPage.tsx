@@ -1498,6 +1498,14 @@ export function ReferPage() {
               </button>
             </div>
             <div className="p-4 space-y-2.5 text-xs text-[#374151] leading-relaxed">
+              <div className="rounded-xl bg-[#ECFDF5] border border-emerald-200 p-2.5 text-[#065F46]">
+                <p className="font-bold">রেফার কমিশন: প্রতি সফল রেফারে ৳ ৩০৮ টাকা!</p>
+                <p className="mt-0.5">
+                  রেফারকৃত সদস্য <strong>৳ ৩০০ ডিপোজিট</strong> ও{' '}
+                  <strong>৳ ২,০০০ টার্নওভার (বাজি)</strong> সম্পন্ন করলে{' '}
+                  <strong>২৪ ঘণ্টার মধ্যে</strong> আপনার অ্যাকাউন্টে ৳ ৩০৮ যোগ হবে।
+                </p>
+              </div>
               <p>
                 ১. প্রতি মাসে আপনার আমন্ত্রিত যোগ্য সদস্য, জমার পরিমাণ এবং বৈধ বাজির ওপর ভিত্তি করে
                 আপনার <strong>Level</strong> নির্ধারিত হয়।

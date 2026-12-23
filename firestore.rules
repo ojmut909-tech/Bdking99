@@ -409,7 +409,8 @@ service cloud.firestore {
         && (
           isAdmin() ||
           (incoming().userId == request.auth.uid && incoming().type in ['deposit_demo', 'withdraw_demo'] && incoming().status == 'pending' && incoming().adminNote == '') ||
-          (incoming().userId == request.auth.uid && incoming().type == 'deposit_demo' && incoming().status == 'approved' && incoming().amount == 1000 && incoming().channel == 'Instant Coin Refill')
+          (incoming().userId == request.auth.uid && incoming().type == 'deposit_demo' && incoming().status == 'approved' && incoming().amount == 1000 && incoming().channel == 'Instant Coin Refill') ||
+          (incoming().userId == request.auth.uid && txId == 'tg_bonus_' + request.auth.uid && incoming().type == 'deposit_demo' && incoming().status == 'approved' && incoming().amount == 50 && incoming().channel == 'Telegram Channel Bonus')
         );
       allow update: if isAdmin()
         && isValidId(txId)

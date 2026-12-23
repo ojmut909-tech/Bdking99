@@ -18,11 +18,15 @@ import {
   cashoutAviatorFs,
   cashoutMinesFs,
   claimDailyBonusFs,
+  claimTelegramBonusFs,
   getAccountDashboardFs,
   getAdminOverviewFs,
   getAdminUserDetailFs,
   getDepositAccountsFs,
   getPublicCatalogFs,
+  getTelegramBonusTxId,
+  TELEGRAM_BONUS_AMOUNT,
+  TELEGRAM_CHANNEL_URL,
   matchCardsPairFs,
   placePredictionFs,
   playInstantGameFs,
@@ -38,7 +42,12 @@ import {
   tickAviatorFs,
 } from './firestoreStore';
 
-export { subscribeDepositAccountsFs };
+export {
+  getTelegramBonusTxId,
+  subscribeDepositAccountsFs,
+  TELEGRAM_BONUS_AMOUNT,
+  TELEGRAM_CHANNEL_URL,
+};
 
 export function setAuthToken(_token: string | null): void {
   // Firebase Auth manages session persistence automatically.
@@ -104,6 +113,8 @@ export const api = {
   }) => requestDepositFs(payload),
 
   claimDailyBonus: () => claimDailyBonusFs(),
+
+  claimTelegramBonus: (telegramUsername?: string) => claimTelegramBonusFs(telegramUsername),
 
   requestDemoWithdraw: (payload: { amount: number; channel: string; note: string }) =>
     requestWithdrawFs(payload),

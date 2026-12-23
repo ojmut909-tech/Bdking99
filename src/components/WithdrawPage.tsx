@@ -82,7 +82,7 @@ export function WithdrawPage() {
   } = useAuth();
 
   const [selectedWalletId, setSelectedWalletId] = useState<string>('');
-  const [amount, setAmount] = useState<string>('300');
+  const [amount, setAmount] = useState<string>('200');
   const [note, setNote] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -199,10 +199,10 @@ export function WithdrawPage() {
       });
       return;
     }
-    if (parsedAmount < 300 || parsedAmount > 100000) {
+    if (parsedAmount < 200 || parsedAmount > 100000) {
       setFeedback({
         type: 'err',
-        text: 'মিনিমাম উত্তোলন ৩০০ (৩০০ থেকে ১,০০,০০০ ভার্চুয়াল কয়েন)।',
+        text: 'মিনিমাম উত্তোলন ২০০ টাকা (২০০ থেকে ১,০০,০০০ টাকা)।',
       });
       return;
     }
@@ -430,9 +430,14 @@ export function WithdrawPage() {
           </div>
         )}
 
-        {/* Compact Guidelines matching screenshot */}
-        <div className="space-y-1.5 text-[11.5px] leading-snug text-[#7A7A7A]">
-          <p className="text-[#8C8C8C]">উত্তোলন সময়: &nbsp; 24 ঘন্টা</p>
+        {/* Compact Guidelines Card */}
+        <div className="bg-white rounded-xl border border-gray-200 p-3 space-y-1.5 text-[11.5px] leading-snug text-[#666666] shadow-xs">
+          <div className="flex items-center justify-between gap-2 pb-1 border-b border-gray-100">
+            <span className="text-[#444444] font-semibold">উত্তোলন সময়: ২৪ ঘণ্টা</span>
+            <span className="px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-[10.5px] font-bold text-[#DC1C24]">
+              মিনিমাম ৳ ২০০
+            </span>
+          </div>
 
           <p>
             <span className="text-[#DC1C24] mr-1">♥♥</span>
@@ -443,18 +448,17 @@ export function WithdrawPage() {
 
           <p>
             <span className="text-[#DC1C24] mr-1">♥♥</span>
-            ৩ মিনিটের মধ্যে মসৃণ এবং দ্রুত লেনদেনের জন্য{' '}
-            <span className="font-semibold text-[#E91E63]">Bkash</span> এবং{' '}
-            <span className="font-semibold text-[#F59E0B]">Nagad</span>।
+            দ্রুত ও মসৃণ লেনদেনের জন্য <span className="font-semibold text-[#E91E63]">Bkash</span>{' '}
+            এবং <span className="font-semibold text-[#F59E0B]">Nagad</span> ব্যবহার করুন।
           </p>
 
           <p>
             <span className="text-[#DC1C24] mr-1">♥♥</span>
             প্রতিদিন সকাল <span className="font-semibold text-[#0F9D58]">৯:০০</span> টা থেকে রাত{' '}
             <span className="font-semibold text-[#0F9D58]">৮:০০</span> টা পর্যন্ত,{' '}
-            <span className="font-semibold text-[#6A1B9A]">Rocket</span> -তে{' '}
-            <span className="font-semibold text-[#0F9D58]">৳৩০০</span> এবং তার বেশি সাপোর্ট করা
-            হয়। (মিনিমাম উত্তোলন <span className="font-semibold text-[#DC1C24]">৳৩০০</span>)
+            <span className="font-semibold text-[#6A1B9A]">Rocket</span>-এ{' '}
+            <span className="font-semibold text-[#0F9D58]">৳ ২০০</span> এবং তার বেশি উত্তোলন সাপোর্ট
+            করা হয়।
           </p>
         </div>
 
@@ -491,7 +495,7 @@ export function WithdrawPage() {
           </div>
         </div>
 
-        {/* Compact Withdrawal Request Form (Min 300) */}
+        {/* Compact Withdrawal Request Form (Min 200) */}
         <form
           onSubmit={handleWithdrawSubmit}
           className="bg-white rounded-xl border border-gray-200 p-3 space-y-2.5 shadow-xs"
@@ -500,7 +504,7 @@ export function WithdrawPage() {
             <h3 className="font-sans text-xs font-semibold text-[#222222]">
               উত্তোলনের পরিমাণ
             </h3>
-            <span className="text-[11px] font-semibold text-[#D91B24]">মিনিমাম ৩০০ টাকা</span>
+            <span className="text-[11px] font-semibold text-[#D91B24]">মিনিমাম ২০০ টাকা</span>
           </div>
 
           <div className="flex items-center justify-between gap-2 rounded-lg bg-[#F7F8FA] border border-gray-200 px-2.5 py-1.5">
@@ -543,7 +547,7 @@ export function WithdrawPage() {
           </div>
 
           <div className="grid grid-cols-4 gap-1.5">
-            {[300, 500, 1000, 2500].map((preset) => {
+            {[200, 500, 1000, 2500].map((preset) => {
               const active = parsedAmount === preset;
               return (
                 <button
@@ -569,12 +573,12 @@ export function WithdrawPage() {
               </span>
               <input
                 type="number"
-                min={300}
+                min={200}
                 max={100000}
                 required
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                placeholder="সর্বনিম্ন ৩০০"
+                placeholder="সর্বনিম্ন ২০০"
                 className="w-full min-h-[38px] pl-7 pr-3 rounded-lg bg-[#FAFAFC] border border-gray-300 text-xs font-mono-tabular font-semibold text-[#111111] focus:outline-none focus:border-[#4A0404]"
               />
             </div>
@@ -589,8 +593,8 @@ export function WithdrawPage() {
             />
           </div>
 
-          {parsedAmount > 0 && parsedAmount < 300 && (
-            <p className="text-[11px] text-[#DC1C24]">সর্বনিম্ন উত্তোলনের পরিমাণ ৩০০ টাকা।</p>
+          {parsedAmount > 0 && parsedAmount < 200 && (
+            <p className="text-[11px] text-[#DC1C24]">সর্বনিম্ন উত্তোলনের পরিমাণ ২০০ টাকা।</p>
           )}
           {user && parsedAmount > currentBalance && (
             <p className="text-[11px] text-[#DC1C24]">

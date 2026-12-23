@@ -997,8 +997,8 @@ export async function requestDepositFs(payload: {
   const fbUser = requireCurrentUser();
   const { user, wallet } = await ensureUserProfileAndWallet(fbUser);
   const amount = Math.floor(Number(payload.amount));
-  if (!Number.isInteger(amount) || amount < 300 || amount > 100000) {
-    throw new Error('সর্বনিম্ন ডিপোজিট ৩০০ টাকা (৩০০ থেকে ১,০০,০০০)।');
+  if (!Number.isInteger(amount) || amount < 50 || amount > 100000) {
+    throw new Error('সর্বনিম্ন ডিপোজিট ৫০ টাকা (৫০ থেকে ১,০০,০০০ টাকা)।');
   }
   const id = makeId('tx');
   const nowIso = new Date().toISOString();
@@ -1070,6 +1070,76 @@ export async function claimDailyBonusFs(): Promise<{
   return { transaction: tx, wallet: updatedWallet };
 }
 
+export const TELEGRAM_CHANNEL_URL = 'https://t.me/bdking99channel';
+export const TELEGRAM_BONUS_AMOUNT = 50;
+
+export function getTelegramBonusTxId(userId: string): string {
+  return `tg_bonus_${userId}`;
+}
+
+export async function claimTelegramBonusFs(
+  telegramUsername = ''
+): Promise<{ transaction: DemoTransaction; wallet: WalletAccount }> {
+  const fbUser = requireCurrentUser();
+  const { user, wallet } = await ensureUserProfileAndWallet(fbUser);
+  const txId = getTelegramBonusTxId(fbUser.uid);
+  const txPath = `transactions/${txId}`;
+
+  // Fast check to provide a friendly Bengali message if already claimed
+  try {
+    const existing = await getDoc(doc(db, 'transactions', txId));
+    if (existing.exists()) {
+      throw new Error('আপনি আগেই টেলিগ্রাম চ্যানেল জয়েন বোনাস (৳ ৫০) সংগ্রহ করেছেন!');
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('আগেই')) throw err;
+    handleFirestoreError(err, OperationType.GET, txPath);
+  }
+
+  const cleanTg = telegramUsername.trim().replace(/^@+/, '').slice(0, 40);
+  const nowIso = new Date().toISOString();
+  const tx: DemoTransaction = {
+    id: txId,
+    userId: user.id,
+    username: user.username.slice(0, 40),
+    userUid: user.uid.slice(0, 32),
+    type: 'deposit_demo',
+    coinPackage: 'Telegram Channel Join Bonus (৳ 50)',
+    amount: TELEGRAM_BONUS_AMOUNT,
+    channel: 'Telegram Channel Bonus',
+    note: cleanTg
+      ? `Telegram: @${cleanTg} · ${TELEGRAM_CHANNEL_URL}`
+      : `Joined channel: ${TELEGRAM_CHANNEL_URL}`,
+    status: 'approved',
+    adminNote: 'One-time Telegram channel join bonus',
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+
+  // Create the deterministic transaction doc FIRST so concurrent double-clicks cannot credit twice
+  try {
+    await setDoc(doc(db, 'transactions', txId), {
+      ...tx,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    const raw = error instanceof Error ? error.message : String(error);
+    if (raw.toLowerCase().includes('permission') || raw.toLowerCase().includes('already exists')) {
+      throw new Error('আপনি আগেই টেলিগ্রাম চ্যানেল জয়েন বোনাস (৳ ৫০) সংগ্রহ করেছেন!');
+    }
+    handleFirestoreError(error, OperationType.CREATE, txPath);
+  }
+
+  const updatedWallet = await saveWallet({
+    ...wallet,
+    balance: wallet.balance + TELEGRAM_BONUS_AMOUNT,
+    totalDeposited: wallet.totalDeposited + TELEGRAM_BONUS_AMOUNT,
+  });
+
+  return { transaction: tx, wallet: updatedWallet };
+}
+
 export async function requestWithdrawFs(payload: {
   amount: number;
   channel: string;
@@ -1078,8 +1148,8 @@ export async function requestWithdrawFs(payload: {
   const fbUser = requireCurrentUser();
   const { user, wallet } = await ensureUserProfileAndWallet(fbUser);
   const amount = Math.floor(Number(payload.amount));
-  if (!Number.isInteger(amount) || amount < 300 || amount > 100000) {
-    throw new Error('মিনিমাম উত্তোলন ৩০০ (৩০০ থেকে ১,০০,০০০ ভার্চুয়াল কয়েন)।');
+  if (!Number.isInteger(amount) || amount < 200 || amount > 100000) {
+    throw new Error('মিনিমাম উত্তোলন ২০০ টাকা (২০০ থেকে ১,০০,০০০ টাকা)।');
   }
   if (wallet.balance < amount) {
     throw new Error('পর্যাপ্ত ভার্চুয়াল ব্যালেন্স নেই।');
