@@ -1,6 +1,6 @@
 {
   "name": "BDKING99",
-  "description": "BDKING99 — Virtual coin demo casino games and sports prediction platform for entertainment and simulation only.",
+  "description": "BDKING99 — Virtual coin casino games and sports prediction platform for entertainment only. No real money.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -64,7 +64,7 @@ export function AuthModal() {
               Virtual Coin Simulation Account
             </p>
             <h2 id="auth-modal-title" className="font-display text-2xl font-bold text-[#F5F2EA]">
-              {authModalMode === 'login' ? 'Sign In to BDKING99' : 'Create Demo Account'}
+              {authModalMode === 'login' ? 'Sign In to BDKING99' : 'Create Account'}
             </h2>
           </div>
           <button
@@ -182,7 +182,7 @@ export function AuthModal() {
           {authModalMode === 'register' && (
             <div>
               <label className="block text-xs font-medium text-[#B9C4BE] mb-1.5">
-                Referral Code (Optional · +500 Bonus Demo Coins)
+                Referral Code (Optional · +500 Bonus Coins)
               </label>
               <input
                 type="text"
@@ -203,7 +203,7 @@ export function AuthModal() {
               ? 'Verifying...'
               : authModalMode === 'login'
                 ? 'Sign In'
-                : 'Register & Claim 5,000 Demo Coins'}
+                : 'Register & Claim 5,000 Virtual Coins'}
           </button>
         </form>
 

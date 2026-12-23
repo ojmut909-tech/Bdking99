@@ -66,7 +66,7 @@ export function SportsPage() {
       return;
     }
     if (stake < 10 || stake > 10000) {
-      setFeedback({ type: 'err', text: 'Demo stake must be between 10 and 10,000 Virtual Coins.' });
+      setFeedback({ type: 'err', text: 'Stake must be between 10 and 10,000 Virtual Coins.' });
       return;
     }
     if (wallet && wallet.balance < stake) {
@@ -82,7 +82,7 @@ export function SportsPage() {
       if (soundEnabled) playTone('click');
       setFeedback({
         type: 'ok',
-        text: `Demo prediction placed on ${res.prediction.pickLabel} (${res.prediction.odds.toFixed(2)}x).`,
+        text: `Prediction placed on ${res.prediction.pickLabel} (${res.prediction.odds.toFixed(2)}x).`,
       });
       setSelectedMatch(null);
       setSelectedPick(null);
@@ -141,7 +141,7 @@ export function SportsPage() {
               Simulated Odds · Virtual Coin Prediction Arena
             </p>
             <h1 className="font-display text-3xl md:text-4xl font-bold text-[#F5F2EA]">
-              Football &amp; Cricket Demo Sportsbook
+              Football &amp; Cricket Sportsbook
             </h1>
           </div>
 
@@ -214,7 +214,7 @@ export function SportsPage() {
                       {match.awayTeam}
                     </h2>
                     <p className="text-xs text-[#95A79E]">
-                      Demo odds only · Select an outcome to build your virtual prediction slip
+                      Virtual odds only · Select an outcome to build your virtual prediction slip
                     </p>
                   </div>
 
@@ -283,7 +283,7 @@ export function SportsPage() {
         {/* Demo Prediction Slip */}
         <aside className="lg:col-span-4 rounded-2xl bg-[#0D1411] border border-[#D4AF37]/30 p-5 space-y-5 lg:sticky lg:top-20">
           <div className="flex items-center justify-between">
-            <h3 className="font-display text-xl font-bold text-[#F5F2EA]">Demo Prediction Slip</h3>
+            <h3 className="font-display text-xl font-bold text-[#F5F2EA]">Prediction Slip</h3>
             <Trophy className="w-5 h-5 text-[#D4AF37]" />
           </div>
 
@@ -353,7 +353,7 @@ export function SportsPage() {
                 {submitting
                   ? 'Placing Prediction...'
                   : user
-                    ? 'Submit Demo Prediction'
+                    ? 'Submit Prediction'
                     : 'Sign In to Place Prediction'}
               </button>
             </div>
@@ -372,19 +372,19 @@ export function SportsPage() {
         {!user ? (
           <div className="py-6 text-center space-y-3">
             <p className="text-sm text-[#8FA097]">
-              Sign in or register a demo account to place and track Football and Cricket predictions.
+              Sign in or register an account to place and track Football and Cricket predictions.
             </p>
             <button
               type="button"
               onClick={() => openAuthModal('register')}
               className="min-h-[42px] px-5 rounded-lg bg-[#0E4D39] text-[#F6DC8C] text-xs font-medium cursor-pointer"
             >
-              Create Demo Account
+              Create Account
             </button>
           </div>
         ) : predictions.length === 0 ? (
           <p className="text-sm text-[#8FA097] py-6 text-center">
-            No demo sports predictions placed yet.
+            No sports predictions placed yet.
           </p>
         ) : (
           <div className="overflow-x-auto">

@@ -188,7 +188,7 @@ export function Navbar() {
                 }}
                 className="flex-1 min-h-[44px] rounded-lg bg-gold-metallic text-[#070A09] text-sm font-semibold"
               >
-                Register Demo Account
+                Register Account
               </button>
             </div>
           )}

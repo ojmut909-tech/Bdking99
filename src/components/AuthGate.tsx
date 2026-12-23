@@ -293,7 +293,7 @@ export function AuthGate() {
             </form>
 
             <div className="mt-6 pt-4 border-t border-emerald-950 flex items-center justify-between text-xs text-[#7E9087]">
-              <span>Demo Coins Only · No Real Money</span>
+              <span>Virtual Coins Only · No Real Money</span>
               <button
                 type="button"
                 onClick={() => {

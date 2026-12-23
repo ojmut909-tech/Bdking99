@@ -10,7 +10,7 @@ export function Footer() {
           <p className="font-display text-lg font-bold text-gold-metallic mb-1.5">BDKING99</p>
           <p className="text-xs text-[#8FA097] leading-relaxed">
             BDKING99 is a virtual coin casino and sports prediction simulation built strictly for
-            entertainment and demonstration. All virtual coin balances, deposits, withdrawals, game
+            entertainment. All virtual coin balances, deposits, withdrawals, game
             outcomes, and sports odds are simulated. No real-money gambling or cash prizes exist.
           </p>
           {supabaseActive && (
@@ -40,14 +40,14 @@ export function Footer() {
             onClick={() => setActivePage('deposit')}
             className="hover:text-[#F6DC8C] cursor-pointer"
           >
-            Demo Deposit
+            Deposit
           </button>
           <button
             type="button"
             onClick={() => setActivePage('withdraw')}
             className="hover:text-[#F6DC8C] cursor-pointer"
           >
-            Demo Withdraw
+            Withdraw
           </button>
           <button
             type="button"

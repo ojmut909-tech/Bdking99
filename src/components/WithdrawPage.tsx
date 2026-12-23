@@ -202,7 +202,7 @@ export function WithdrawPage() {
     if (parsedAmount < 300 || parsedAmount > 100000) {
       setFeedback({
         type: 'err',
-        text: 'মিনিমাম উত্তোলন ৩০০ টাকা (৩০০ থেকে ১,০০,০০০ ডেমো কয়েন)।',
+        text: 'মিনিমাম উত্তোলন ৩০০ (৩০০ থেকে ১,০০,০০০ ভার্চুয়াল কয়েন)।',
       });
       return;
     }

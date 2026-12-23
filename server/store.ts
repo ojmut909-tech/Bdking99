@@ -169,7 +169,7 @@ const DEFAULT_GAME_CONFIGS: GameConfig[] = [
     id: 'mines',
     name: 'Emerald Vault Mines',
     category: 'Grid Strategy',
-    description: 'Safe demo grid game. Uncover emerald gems and cash out before hitting a trap.',
+    description: 'Safe grid game. Uncover emerald gems and cash out before hitting a trap.',
     minBet: 20,
     maxBet: 5000,
     maxMultiplier: '15x',
@@ -294,7 +294,7 @@ const DEFAULT_MATCHES: SportMatch[] = [
   {
     id: 'match-cr-201',
     sport: 'cricket',
-    league: 'BD Premier T20 Demo',
+    league: 'BD Premier T20',
     homeTeam: 'Dhaka Tigers XI',
     awayTeam: 'Chattogram Kings',
     startTime: 'Live · 14.3 Ov',
@@ -583,7 +583,7 @@ class DemoStore {
         username: referrer.username,
         userUid: referrer.uid,
         type: 'referral_bonus',
-        coinPackage: 'Referral Reward (1,000 Demo Coins)',
+        coinPackage: 'Referral Reward (1,000 Virtual Coins)',
         amount: 1000,
         channel: 'Referral Program',
         note: `Referral bonus for inviting ${newUser.username}`,
@@ -616,7 +616,7 @@ class DemoStore {
       throw new Error('পাসওয়ার্ড ভুল হয়েছে। অনুগ্রহ করে সঠিক পাসওয়ার্ড দিন।');
     }
     if (found.status === 'suspended') {
-      throw new Error('This demo account has been suspended by an administrator.');
+      throw new Error('This account has been suspended by an administrator.');
     }
     const wallet = this.getWalletByUserId(found.id);
     if (!wallet) {
@@ -672,7 +672,7 @@ class DemoStore {
     if (!game) throw new Error('Game not found.');
     if (!game.enabled) throw new Error(`${game.name} is temporarily paused by admin.`);
     if (!Number.isInteger(betAmount) || betAmount < game.minBet || betAmount > game.maxBet) {
-      throw new Error(`Demo stake must be between ${game.minBet} and ${game.maxBet} Virtual Coins.`);
+      throw new Error(`Stake must be between ${game.minBet} and ${game.maxBet} Virtual Coins.`);
     }
     if (wallet.balance < betAmount) {
       throw new Error('Insufficient Virtual Coin balance for this stake.');
@@ -1989,7 +1989,7 @@ class DemoStore {
     if (!wallet) throw new Error('Wallet not found.');
     const match = this.state.matches.find((m) => m.id === matchId);
     if (!match) throw new Error('Match not found.');
-    if (match.status === 'settled') throw new Error('This demo match is already settled.');
+    if (match.status === 'settled') throw new Error('This match is already settled.');
     if (!Number.isInteger(stake) || stake < 10 || stake > 10000) {
       throw new Error('Prediction stake must be between 10 and 10,000 Virtual Coins.');
     }
@@ -2150,12 +2150,12 @@ class DemoStore {
       username: user.username,
       userUid: user.uid,
       type: 'deposit_demo',
-      coinPackage: 'Instant Demo Refill (1,000 Coins)',
+      coinPackage: 'Instant Refill (1,000 Virtual Coins)',
       amount,
-      channel: 'Instant Demo Faucet',
+      channel: 'Instant Coin Refill',
       note: 'Simulated virtual coin top-up',
       status: 'approved',
-      adminNote: 'Auto-approved demo simulation credit',
+      adminNote: 'Auto-approved virtual coin credit',
       createdAt: now,
       updatedAt: now,
     };
@@ -2217,10 +2217,10 @@ class DemoStore {
     if (!user) throw new Error('Account not found.');
     const wallet = this.state.wallets.find((w) => w.userId === userId)!;
     if (!Number.isInteger(amount) || amount < 300 || amount > 100000) {
-      throw new Error('মিনিমাম উত্তোলন ৩০০ টাকা (৩০০ থেকে ১,০০,০০০ ডেমো কয়েন)।');
+      throw new Error('মিনিমাম উত্তোলন ৩০০ (৩০০ থেকে ১,০০,০০০ ভার্চুয়াল কয়েন)।');
     }
     if (wallet.balance < amount) {
-      throw new Error('পর্যাপ্ত ডেমো ব্যালেন্স নেই।');
+      throw new Error('পর্যাপ্ত ভার্চুয়াল ব্যালেন্স নেই।');
     }
 
     const now = new Date().toISOString();
@@ -2235,7 +2235,7 @@ class DemoStore {
       type: 'withdraw_demo',
       coinPackage: `${amount.toLocaleString()} Virtual Coins`,
       amount,
-      channel: channel.trim() || 'E-wallet Demo Transfer',
+      channel: channel.trim() || 'E-wallet Virtual Transfer',
       note: note.trim().slice(0, 180),
       status: 'pending',
       adminNote: '',
