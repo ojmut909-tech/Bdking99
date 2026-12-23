@@ -46,24 +46,13 @@ type AdminTab =
   | 'referrals';
 
 export function AdminPage() {
-  const { user, applySession, refreshCatalog, refreshAccount } = useAuth();
+  const { user, signInWithGoogle, refreshCatalog, refreshAccount } = useAuth();
 
-  const [adminStatus, setAdminStatus] = useState<{
-    loading: boolean;
-    envConfigured: boolean;
-    claimed: boolean;
-  }>({ loading: true, envConfigured: false, claimed: true });
-
-  // Auth forms
-  const [identifier, setIdentifier] = useState('BDKING_Admin');
-  const [username, setUsername] = useState('BDKING_Admin');
-  const [email, setEmail] = useState('admin@bdking99.com');
-  const [password, setPassword] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
   // Dashboard data
-  const [tab, setTab] = useState<AdminTab>('users');
+  const [tab, setTab] = useState<AdminTab>('payments');
   const [dataLoading, setDataLoading] = useState(false);
   const [stats, setStats] = useState<AdminDashboardStats | null>(null);
   const [users, setUsers] = useState<AdminUserRow[]>([]);
@@ -90,19 +79,9 @@ export function AdminPage() {
   const [coinDelta, setCoinDelta] = useState<string>('1000');
   const [exactBalance, setExactBalance] = useState<string>('');
   const [coinReason, setCoinReason] = useState<string>('অ্যাডমিন ব্যালেন্স আপডেট');
-  const [newPassword, setNewPassword] = useState<string>('');
   const [actionBusy, setActionBusy] = useState(false);
 
   const [actionBanner, setActionBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
-
-  const loadAdminStatus = useCallback(async () => {
-    try {
-      const s = await api.getAdminStatus();
-      setAdminStatus({ loading: false, envConfigured: s.envConfigured, claimed: s.claimed });
-    } catch {
-      setAdminStatus({ loading: false, envConfigured: false, claimed: false });
-    }
-  }, []);
 
   const loadOverview = useCallback(async () => {
     setDataLoading(true);
@@ -142,10 +121,6 @@ export function AdminPage() {
   }, []);
 
   useEffect(() => {
-    void loadAdminStatus();
-  }, [loadAdminStatus]);
-
-  useEffect(() => {
     if (user?.role === 'admin') {
       void loadOverview();
     }
@@ -154,35 +129,25 @@ export function AdminPage() {
   const openMemberControl = (userId: string) => {
     setSelectedMemberId(userId);
     setMemberBanner(null);
-    setNewPassword('');
     setCoinReason('অ্যাডমিন ব্যালেন্স আপডেট');
     void loadMemberDetail(userId);
   };
 
-  const handleClaimAdmin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAdminGoogleLogin = async () => {
     setAuthError(null);
     setAuthLoading(true);
     try {
-      const res = await api.claimAdmin({ username, email, password });
-      await applySession(res.token, res.user, res.wallet);
-      await loadAdminStatus();
+      const signedInUser = await signInWithGoogle();
+      if (signedInUser.role !== 'admin') {
+        setAuthError('এই Google অ্যাকাউন্টটি অ্যাডমিন হিসেবে নিবন্ধিত নয়। সঠিক অ্যাডমিন Gmail দিয়ে লগইন করুন।');
+      }
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'অ্যাডমিন অ্যাকাউন্ট তৈরি করা যায়নি।');
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  const handleAdminLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthError(null);
-    setAuthLoading(true);
-    try {
-      const res = await api.adminLogin({ identifier, password });
-      await applySession(res.token, res.user, res.wallet);
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'অ্যাডমিন লগইন ব্যর্থ হয়েছে।');
+      const raw = err instanceof Error ? err.message : String(err);
+      if (raw.includes('auth/unauthorized-domain')) {
+        setAuthError('এই ডোমেইনটি Firebase Authorized Domains-এ যুক্ত করা হয়নি।');
+      } else {
+        setAuthError('অ্যাডমিন লগইন ব্যর্থ হয়েছে। আবার চেষ্টা করুন।');
+      }
     } finally {
       setAuthLoading(false);
     }
@@ -290,27 +255,18 @@ export function AdminPage() {
     }
   };
 
-  const handleResetMemberPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedMemberId) return;
-    if (newPassword.trim().length < 6) {
-      setMemberBanner({ type: 'err', text: 'নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' });
-      return;
+  const formatAdminErr = (err: unknown, fallback: string): string => {
+    const raw = err instanceof Error ? err.message : String(err);
+    if (raw.toLowerCase().includes('permission') || raw.includes('PERMISSION_DENIED')) {
+      return 'এই কাজটি করার অনুমতি নেই। সঠিক অ্যাডমিন Gmail দিয়ে লগইন করুন।';
     }
-    setMemberBanner(null);
-    setActionBusy(true);
     try {
-      await api.adminResetUserPassword(selectedMemberId, newPassword.trim());
-      setNewPassword('');
-      setMemberBanner({ type: 'ok', text: 'মেম্বারের পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।' });
-    } catch (err) {
-      setMemberBanner({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'পাসওয়ার্ড পরিবর্তন করা যায়নি।',
-      });
-    } finally {
-      setActionBusy(false);
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.error === 'string') return parsed.error;
+    } catch {
+      // plain text error
     }
+    return raw || fallback;
   };
 
   const handleRemoveMemberWallet = async (walletId: string) => {
@@ -351,7 +307,7 @@ export function AdminPage() {
       setActionBanner({ type: 'ok', text: okMsg });
       setPaymentStatus((prev) => ({ ...prev, [acc.id]: { type: 'ok', text: 'সেভ হয়েছে!' } }));
     } catch (err) {
-      const errMsg = err instanceof Error ? err.message : 'নাম্বার সেভ করা যায়নি।';
+      const errMsg = formatAdminErr(err, 'নাম্বার সেভ করা যায়নি।');
       setActionBanner({ type: 'err', text: errMsg });
       setPaymentStatus((prev) => ({ ...prev, [acc.id]: { type: 'err', text: errMsg } }));
     } finally {
@@ -413,16 +369,6 @@ export function AdminPage() {
 
   // Gate: Non-admin view
   if (user?.role !== 'admin') {
-    if (adminStatus.loading) {
-      return (
-        <div className="max-w-md mx-auto rounded-2xl bg-[#0D1411] border border-emerald-900/45 p-8 text-center text-sm text-[#95A79E]">
-          অ্যাডমিন নিরাপত্তা যাচাই করা হচ্ছে...
-        </div>
-      );
-    }
-
-    const showFirstRunClaim = !adminStatus.envConfigured && !adminStatus.claimed;
-
     return (
       <div className="max-w-md mx-auto rounded-2xl bg-[#0D1411] border border-[#D4AF37]/30 p-6 md:p-8 space-y-5 shadow-2xl">
         <div className="flex items-center gap-3">
@@ -431,18 +377,12 @@ export function AdminPage() {
           </div>
           <div>
             <p className="text-xs text-[#D4AF37] font-medium">BDKING99 অ্যাডমিন সিস্টেম</p>
-            <h1 className="font-sans text-xl font-bold text-[#F5F2EA]">
-              {showFirstRunClaim ? 'প্রথমবার অ্যাডমিন অ্যাকাউন্ট তৈরি' : 'অ্যাডমিন লগইন'}
-            </h1>
+            <h1 className="font-sans text-xl font-bold text-[#F5F2EA]">অ্যাডমিন লগইন</h1>
           </div>
         </div>
 
         <p className="text-xs text-[#B9C4BE] leading-relaxed">
-          {showFirstRunClaim
-            ? 'এই সাইটের প্রধান অ্যাডমিন অ্যাকাউন্ট তৈরি করুন। এটি তৈরি হয়ে গেলে প্রতিটি মেম্বারের আইডি, ব্যালেন্স ও লেনদেন নিয়ন্ত্রণ করতে পারবেন।'
-            : adminStatus.envConfigured
-              ? 'অ্যাডমিন প্যানেল আনলক করতে সার্ভারের ADMIN_PASSCODE দিন।'
-              : 'আপনার অ্যাডমিন ইউজারনেম বা ইমেইল এবং পাসওয়ার্ড দিয়ে লগইন করুন।'}
+          অ্যাডমিন প্যানেল আনলক করতে আপনার নিবন্ধিত অ্যাডমিন Google অ্যাকাউন্ট দিয়ে লগইন করুন।
         </p>
 
         {authError && (
@@ -452,92 +392,14 @@ export function AdminPage() {
           </div>
         )}
 
-        {showFirstRunClaim ? (
-          <form onSubmit={handleClaimAdmin} className="space-y-4">
-            <div>
-              <label className="block text-xs font-medium text-[#B9C4BE] mb-1">
-                অ্যাডমিন ইউজারনেম
-              </label>
-              <input
-                type="text"
-                required
-                minLength={3}
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#070A09] border border-emerald-900/60 text-sm text-[#F5F2EA]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#B9C4BE] mb-1">
-                অ্যাডমিন ইমেইল
-              </label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#070A09] border border-emerald-900/60 text-sm text-[#F5F2EA]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#B9C4BE] mb-1">
-                পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)
-              </label>
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="শক্তিশালী পাসওয়ার্ড লিখুন"
-                className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#070A09] border border-emerald-900/60 text-sm text-[#F5F2EA]"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={authLoading}
-              className="w-full min-h-[46px] rounded-lg bg-gold-metallic text-[#070A09] font-semibold text-sm hover:brightness-110 disabled:opacity-60 cursor-pointer"
-            >
-              {authLoading ? 'তৈরি হচ্ছে...' : 'অ্যাডমিন প্যানেল তৈরি করুন'}
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={handleAdminLogin} className="space-y-4">
-            {!adminStatus.envConfigured && (
-              <div>
-                <label className="block text-xs font-medium text-[#B9C4BE] mb-1">
-                  অ্যাডমিন ইউজারনেম বা ইমেইল
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#070A09] border border-emerald-900/60 text-sm text-[#F5F2EA]"
-                />
-              </div>
-            )}
-            <div>
-              <label className="block text-xs font-medium text-[#B9C4BE] mb-1">
-                {adminStatus.envConfigured ? 'অ্যাডমিন পাসকোড' : 'অ্যাডমিন পাসওয়ার্ড'}
-              </label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#070A09] border border-emerald-900/60 text-sm text-[#F5F2EA]"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={authLoading}
-              className="w-full min-h-[46px] rounded-lg bg-gold-metallic text-[#070A09] font-semibold text-sm hover:brightness-110 disabled:opacity-60 cursor-pointer"
-            >
-              {authLoading ? 'যাচাই হচ্ছে...' : 'অ্যাডমিন প্যানেল খুলুন'}
-            </button>
-          </form>
-        )}
+        <button
+          type="button"
+          disabled={authLoading}
+          onClick={() => void handleAdminGoogleLogin()}
+          className="w-full min-h-[46px] rounded-lg bg-gold-metallic text-[#070A09] font-semibold text-sm hover:brightness-110 disabled:opacity-60 cursor-pointer"
+        >
+          {authLoading ? 'যাচাই হচ্ছে...' : 'Google দিয়ে অ্যাডমিন প্যানেল খুলুন'}
+        </button>
       </div>
     );
   }
@@ -1414,32 +1276,17 @@ export function AdminPage() {
                     />
                   </div>
 
-                  {/* Account Status & Password Reset */}
+                  {/* Account Status & Google Security Note */}
                   <div className="rounded-xl bg-[#080D0B] border border-emerald-900/50 p-4 space-y-3">
                     <h4 className="font-sans text-xs font-bold text-[#F6DC8C] flex items-center gap-1.5">
                       <KeyRound className="w-4 h-4 text-[#D4AF37]" />
-                      অ্যাকাউন্ট অ্যাক্সেস ও পাসওয়ার্ড নিয়ন্ত্রণ
+                      অ্যাকাউন্ট অ্যাক্সেস ও স্ট্যাটাস নিয়ন্ত্রণ
                     </h4>
 
-                    <div className="flex flex-col sm:flex-row gap-3">
-                      <form onSubmit={handleResetMemberPassword} className="flex-1 flex gap-2">
-                        <input
-                          type="text"
-                          minLength={6}
-                          required
-                          value={newPassword}
-                          onChange={(e) => setNewPassword(e.target.value)}
-                          placeholder="নতুন পাসওয়ার্ড দিন (কমপক্ষে ৬ অক্ষর)"
-                          className="flex-1 min-h-[38px] px-3 rounded-lg bg-[#0D1411] border border-emerald-900/60 text-xs text-[#F5F2EA]"
-                        />
-                        <button
-                          type="submit"
-                          disabled={actionBusy}
-                          className="px-3.5 rounded-lg bg-[#14261F] border border-[#D4AF37]/40 text-[#F6DC8C] text-xs font-semibold cursor-pointer disabled:opacity-50"
-                        >
-                          পাসওয়ার্ড বদলান
-                        </button>
-                      </form>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <p className="text-xs text-[#95A79E] leading-relaxed">
+                        মেম্বাররা Google Sign-In ব্যবহার করেন — পাসওয়ার্ড ও সিকিউরিটি Google অ্যাকাউন্ট থেকেই নিয়ন্ত্রিত হয়।
+                      </p>
 
                       {memberDetail.user.role !== 'admin' && (
                         <button
@@ -1451,7 +1298,7 @@ export function AdminPage() {
                               memberDetail.user.status === 'active' ? 'suspended' : 'active'
                             )
                           }
-                          className={`min-h-[38px] px-4 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
+                          className={`min-h-[38px] px-4 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50 ${
                             memberDetail.user.status === 'active'
                               ? 'bg-red-900/70 hover:bg-red-800 text-red-100'
                               : 'bg-emerald-700 hover:bg-emerald-600 text-white'

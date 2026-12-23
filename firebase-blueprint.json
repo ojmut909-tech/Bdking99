@@ -1,0 +1,256 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted registry of administrator accounts.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public non-PII member profile document.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "referralCode": { "type": "string", "minLength": 4, "maxLength": 24, "pattern": "^[A-Z0-9]+$" },
+        "referredBy": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "username", "role", "referralCode", "status", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document containing member email and phone.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "email", "phone", "updatedAt"]
+    },
+    "WalletAccount": {
+      "title": "WalletAccount",
+      "description": "Virtual coin wallet balance and totals for a member.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "balance": { "type": "number" },
+        "totalDeposited": { "type": "number" },
+        "totalWithdrawn": { "type": "number" },
+        "totalWagered": { "type": "number" },
+        "totalWon": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "balance", "totalDeposited", "totalWithdrawn", "totalWagered", "totalWon", "updatedAt"]
+    },
+    "BoundWallet": {
+      "title": "BoundWallet",
+      "description": "Member-saved mobile wallet number for withdrawal requests.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "provider": { "type": "string", "enum": ["Bkash", "Nagad", "Rocket"] },
+        "accountNumber": { "type": "string", "minLength": 8, "maxLength": 20, "pattern": "^\\+?[0-9]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "provider", "accountNumber", "createdAt"]
+    },
+    "DepositAccount": {
+      "title": "DepositAccount",
+      "description": "Admin-managed bKash and Nagad deposit account configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["send_money_nagad", "nagad", "send_money_bkash", "bkash"] },
+        "provider": { "type": "string", "enum": ["Nagad", "Bkash"] },
+        "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "accountType": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "accountNumber": { "type": "string", "minLength": 8, "maxLength": 20, "pattern": "^\\+?[0-9]+$" },
+        "enabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "provider", "label", "accountType", "accountNumber", "enabled", "updatedAt"]
+    },
+    "GameConfig": {
+      "title": "GameConfig",
+      "description": "Admin-managed virtual game configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "description": { "type": "string", "maxLength": 240 },
+        "minBet": { "type": "number" },
+        "maxBet": { "type": "number" },
+        "maxMultiplier": { "type": "string", "maxLength": 20 },
+        "enabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "category", "description", "minBet", "maxBet", "maxMultiplier", "enabled", "updatedAt"]
+    },
+    "SportMatch": {
+      "title": "SportMatch",
+      "description": "Sports fixture with simulated odds and match status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sport": { "type": "string", "enum": ["football", "cricket"] },
+        "league": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "homeTeam": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "awayTeam": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "startTime": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["live", "upcoming", "settled"] },
+        "scoreText": { "type": "string", "maxLength": 60 },
+        "oddsHome": { "type": "number" },
+        "oddsDraw": { "type": "number" },
+        "oddsAway": { "type": "number" },
+        "result": { "type": "string", "enum": ["home", "draw", "away"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sport", "league", "homeTeam", "awayTeam", "startTime", "status", "scoreText", "oddsHome", "oddsAway", "updatedAt"]
+    },
+    "CoinTransaction": {
+      "title": "CoinTransaction",
+      "description": "Virtual coin deposit, withdrawal, bonus, or admin adjustment record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "userUid": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "type": { "type": "string", "enum": ["deposit_demo", "withdraw_demo", "referral_bonus", "admin_adjustment"] },
+        "coinPackage": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "amount": { "type": "number" },
+        "channel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "note": { "type": "string", "maxLength": 240 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "adminNote": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "username", "userUid", "type", "coinPackage", "amount", "channel", "note", "status", "adminNote", "createdAt", "updatedAt"]
+    },
+    "GameHistoryEntry": {
+      "title": "GameHistoryEntry",
+      "description": "Completed virtual game round entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "gameId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "gameName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "betAmount": { "type": "number" },
+        "multiplier": { "type": "number" },
+        "payout": { "type": "number" },
+        "netResult": { "type": "number" },
+        "outcomeSummary": { "type": "string", "maxLength": 200 },
+        "isSimulation": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "username", "gameId", "gameName", "betAmount", "multiplier", "payout", "netResult", "outcomeSummary", "isSimulation", "createdAt"]
+    },
+    "SportsPrediction": {
+      "title": "SportsPrediction",
+      "description": "Member virtual sports prediction slip.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "matchId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "matchLabel": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sport": { "type": "string", "enum": ["football", "cricket"] },
+        "pick": { "type": "string", "enum": ["home", "draw", "away"] },
+        "pickLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "odds": { "type": "number" },
+        "stake": { "type": "number" },
+        "potentialPayout": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "won", "lost"] },
+        "actualPayout": { "type": "number" },
+        "isSimulation": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "username", "matchId", "matchLabel", "sport", "pick", "pickLabel", "odds", "stake", "potentialPayout", "status", "actualPayout", "isSimulation", "createdAt", "updatedAt"]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Referral bonus record linking referrer and new member.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referrerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referrerUsername": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "referredUserId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referredUsername": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "bonusCoins": { "type": "number" },
+        "status": { "type": "string", "enum": ["credited"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "referrerId", "referrerUsername", "referredUserId", "referredUsername", "bonusCoins", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "AdminRecord" },
+      "description": "Trusted admin UID registry managed only by the bootstrapped admin."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Non-PII public member profile documents."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "UserPrivateInfo" },
+      "description": "Isolated PII (email and phone) readable only by owner or admin."
+    },
+    "/wallets/{userId}": {
+      "schema": { "$ref": "WalletAccount" },
+      "description": "Virtual coin wallet balance per member."
+    },
+    "/boundWallets/{walletId}": {
+      "schema": { "$ref": "BoundWallet" },
+      "description": "Member-saved mobile wallet numbers."
+    },
+    "/depositAccounts/{accountId}": {
+      "schema": { "$ref": "DepositAccount" },
+      "description": "Admin-managed bKash and Nagad deposit accounts displayed across all devices."
+    },
+    "/games/{gameId}": {
+      "schema": { "$ref": "GameConfig" },
+      "description": "Admin-managed game availability and bet limits."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "SportMatch" },
+      "description": "Simulated sports fixtures and match results."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "CoinTransaction" },
+      "description": "Deposit, withdrawal, refill, and admin adjustment records."
+    },
+    "/gameHistory/{entryId}": {
+      "schema": { "$ref": "GameHistoryEntry" },
+      "description": "Virtual game round history entries."
+    },
+    "/predictions/{predictionId}": {
+      "schema": { "$ref": "SportsPrediction" },
+      "description": "Member virtual sports predictions."
+    },
+    "/referrals/{referralId}": {
+      "schema": { "$ref": "ReferralRecord" },
+      "description": "Referral bonus records."
+    }
+  }
+}

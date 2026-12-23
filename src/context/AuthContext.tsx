@@ -1,6 +1,8 @@
+import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { api, getAuthToken, setAuthToken } from '../lib/api';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { auth, googleProvider } from '../firebase';
+import { api } from '../lib/api';
+import { ensureUserProfileAndWallet } from '../lib/firestoreStore';
 import type {
   BoundWallet,
   DemoTransaction,
@@ -30,6 +32,7 @@ interface AuthContextValue {
   referrals: ReferralRecord[];
   catalogLoading: boolean;
   sessionRestoring: boolean;
+  authReady: boolean;
   authModalOpen: boolean;
   authModalMode: 'login' | 'register';
   openAuthModal: (mode?: 'login' | 'register') => void;
@@ -38,6 +41,7 @@ interface AuthContextValue {
   setActivePage: (page: NavPage) => void;
   refreshCatalog: () => Promise<void>;
   refreshAccount: () => Promise<void>;
+  signInWithGoogle: () => Promise<UserAccount>;
   applySession: (token: string, user: UserAccount, wallet: WalletAccount | null) => Promise<void>;
   updateWallet: (wallet: WalletAccount) => void;
   addBoundWalletLocal: (bw: BoundWallet) => void;
@@ -64,10 +68,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [predictions, setPredictions] = useState<SportsPrediction[]>([]);
   const [referrals, setReferrals] = useState<ReferralRecord[]>([]);
   const [catalogLoading, setCatalogLoading] = useState<boolean>(true);
-  const [sessionRestoring, setSessionRestoring] = useState<boolean>(() => Boolean(getAuthToken()));
+  const [authReady, setAuthReady] = useState<boolean>(false);
+  const [sessionRestoring, setSessionRestoring] = useState<boolean>(true);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('login');
   const [activePage, setActivePage] = useState<NavPage>('home');
+
+  const clearAccountState = useCallback(() => {
+    setUser(null);
+    setWallet(null);
+    setBoundWallets([]);
+    setGameHistory([]);
+    setTransactions([]);
+    setPredictions([]);
+    setReferrals([]);
+  }, []);
 
   const refreshCatalog = useCallback(async () => {
     try {
@@ -76,13 +91,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setGames(res.games);
       setMatches(res.matches);
     } catch {
-      // Handled gracefully in views
+      // Handled gracefully with defaults inside firestoreStore
     } finally {
       setCatalogLoading(false);
     }
   }, []);
 
   const refreshAccount = useCallback(async () => {
+    if (!auth.currentUser) {
+      clearAccountState();
+      return;
+    }
     try {
       const data = await api.getAccountDashboard();
       setUser(data.user);
@@ -92,35 +111,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setTransactions(data.transactions);
       setPredictions(data.predictions);
       setReferrals(data.referrals);
-    } catch {
-      setAuthToken(null);
-      setUser(null);
-      setWallet(null);
+    } catch (error) {
+      console.error('Failed to load Firestore account dashboard:', error);
     }
-  }, []);
+  }, [clearAccountState]);
 
   useEffect(() => {
     void refreshCatalog();
   }, [refreshCatalog]);
 
   useEffect(() => {
-    const token = getAuthToken();
-    if (!token) {
-      setSessionRestoring(false);
-      return;
-    }
-    let cancelled = false;
-    void refreshAccount().finally(() => {
-      if (!cancelled) setSessionRestoring(false);
+    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      try {
+        if (fbUser) {
+          const { user: u, wallet: w } = await ensureUserProfileAndWallet(fbUser);
+          setUser(u);
+          setWallet(w);
+          await refreshAccount();
+        } else {
+          clearAccountState();
+        }
+      } catch (error) {
+        console.error('Auth state sync error:', error);
+        if (!fbUser) clearAccountState();
+      } finally {
+        setAuthReady(true);
+        setSessionRestoring(false);
+      }
     });
-    return () => {
-      cancelled = true;
-    };
+    return () => unsubscribe();
+  }, [clearAccountState, refreshAccount]);
+
+  const signInWithGoogle = useCallback(async (): Promise<UserAccount> => {
+    const result = await signInWithPopup(auth, googleProvider);
+    const { user: u, wallet: w } = await ensureUserProfileAndWallet(result.user);
+    setUser(u);
+    setWallet(w);
+    setAuthModalOpen(false);
+    await refreshAccount();
+    return u;
   }, [refreshAccount]);
 
   const applySession = useCallback(
-    async (token: string, nextUser: UserAccount, nextWallet: WalletAccount | null) => {
-      setAuthToken(token);
+    async (_token: string, nextUser: UserAccount, nextWallet: WalletAccount | null) => {
       setUser(nextUser);
       setWallet(nextWallet);
       setAuthModalOpen(false);
@@ -130,21 +163,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(() => {
-    setAuthToken(null);
-    if (supabase) {
-      void supabase.auth.signOut();
-    }
-    setUser(null);
-    setWallet(null);
-    setBoundWallets([]);
-    setGameHistory([]);
-    setTransactions([]);
-    setPredictions([]);
-    setReferrals([]);
+    void signOut(auth);
+    clearAccountState();
     if (activePage === 'admin') {
       setActivePage('home');
     }
-  }, [activePage]);
+  }, [activePage, clearAccountState]);
 
   const openAuthModal = useCallback((mode: 'login' | 'register' = 'login') => {
     setAuthModalMode(mode);
@@ -203,6 +227,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         referrals,
         catalogLoading,
         sessionRestoring,
+        authReady,
         authModalOpen,
         authModalMode,
         openAuthModal,
@@ -211,6 +236,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setActivePage,
         refreshCatalog,
         refreshAccount,
+        signInWithGoogle,
         applySession,
         updateWallet,
         addBoundWalletLocal,
@@ -219,7 +245,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         prependTransaction,
         upsertPrediction,
         logout,
-        supabaseActive: isSupabaseConfigured,
+        supabaseActive: false,
       }}
     >
       {children}

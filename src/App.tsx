@@ -3,6 +3,7 @@ import { AdminPage } from './components/AdminPage';
 import { AuthGate } from './components/AuthGate';
 import { AuthModal } from './components/AuthModal';
 import { CasinoPage } from './components/CasinoPage';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { DepositPage } from './components/DepositPage';
 import { HomePage } from './components/HomePage';
 import { Navbar } from './components/Navbar';
@@ -98,8 +99,10 @@ function AppShell() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <AppShell />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <AppShell />
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }

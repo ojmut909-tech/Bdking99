@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../lib/api';
+import { api, subscribeDepositAccountsFs } from '../lib/api';
 import type { DepositAccountConfig, DepositMethodId } from '../types';
 
 const PRESET_AMOUNTS = [300, 500, 800, 1000, 2000, 3000, 5000, 10000];
@@ -127,19 +127,13 @@ export function DepositPage() {
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
-    let active = true;
-    api
-      .getDepositAccounts()
-      .then((res) => {
-        if (active && Array.isArray(res.accounts) && res.accounts.length > 0) {
-          setAccounts(res.accounts);
-        }
-      })
-      .catch(() => {
-        // Keep fallback accounts cleanly
-      });
+    const unsubscribe = subscribeDepositAccountsFs((nextAccounts) => {
+      if (Array.isArray(nextAccounts) && nextAccounts.length > 0) {
+        setAccounts(nextAccounts);
+      }
+    });
     return () => {
-      active = false;
+      unsubscribe();
     };
   }, []);
 
