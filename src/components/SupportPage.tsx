@@ -3,6 +3,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Copy,
   Headset,
   MessageSquare,
   Send,
@@ -41,6 +42,17 @@ export function SupportPage() {
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [sentBanner, setSentBanner] = useState<string | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [copiedTg, setCopiedTg] = useState(false);
+
+  const handleCopyTelegram = async () => {
+    try {
+      await navigator.clipboard.writeText('@bdking99X');
+    } catch {
+      // ignore clipboard restrictions
+    }
+    setCopiedTg(true);
+    window.setTimeout(() => setCopiedTg(false), 2000);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,6 +87,51 @@ export function SupportPage() {
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950 border border-emerald-700/50 text-xs font-semibold text-emerald-300">
           <Clock className="w-3.5 h-3.5" /> ২৪ ঘন্টা সচল
         </span>
+      </div>
+
+      {/* Telegram Direct Support Card */}
+      <div className="rounded-2xl bg-gradient-to-r from-[#0B1E2E] via-[#102E46] to-[#0B1E2E] border border-[#229ED9]/45 p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-[#229ED9] flex items-center justify-center shadow-[0_0_16px_rgba(34,158,217,0.4)] shrink-0">
+            <Send className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <p className="text-[11px] text-[#7DD3FC] font-medium">টেলিগ্রাম সাপোর্ট (দ্রুত সহায়তা)</p>
+            <p className="font-mono-tabular text-base font-bold text-white tracking-wide">
+              @bdking99X
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => void handleCopyTelegram()}
+            className="min-h-[42px] px-3.5 rounded-xl bg-[#081622] border border-[#229ED9]/40 text-xs font-semibold text-[#BAE6FD] hover:text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            {copiedTg ? (
+              <>
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <span>কপি হয়েছে</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-4 h-4" />
+                <span>কপি</span>
+              </>
+            )}
+          </button>
+
+          <a
+            href="https://t.me/bdking99X"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="min-h-[42px] px-4 rounded-xl bg-[#229ED9] hover:brightness-110 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all"
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span>Telegram-এ যান</span>
+          </a>
+        </div>
       </div>
 
       {/* Quick Shortcuts */}

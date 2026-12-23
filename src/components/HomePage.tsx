@@ -8,42 +8,11 @@ interface HomePageProps {
   onSelectGame: (gameId: GameId, catalogId?: string) => void;
 }
 
-const HOME_GAME_IDS = new Set(['super-ace', 'aviator']);
+const HOME_GAME_IDS = new Set(['aviator']);
 const HOME_GAMES = GAME_CATALOG.filter((g) => HOME_GAME_IDS.has(g.id));
 
 function GameTileArtwork({ game }: { game: CatalogGame }) {
-  if (game.artType === 'super_ace') {
-    return (
-      <svg viewBox="0 0 120 120" className="w-full h-full">
-        <circle cx="60" cy="52" r="46" fill="#FDE047" opacity="0.22" />
-        <path
-          d="M22 52 L28 24 L48 40 L60 16 L72 40 L92 24 L98 52 Z"
-          fill="#FACC15"
-          stroke="#B45309"
-          strokeWidth="2.5"
-        />
-        <rect x="26" y="52" width="68" height="10" rx="3" fill="#EAB308" />
-        <rect
-          x="44"
-          y="54"
-          width="32"
-          height="40"
-          rx="4"
-          fill="#FFFBEB"
-          stroke="#D97706"
-          strokeWidth="2"
-          transform="rotate(-8 60 74)"
-        />
-        <text x="58" y="80" textAnchor="middle" fontSize="22" fontWeight="900" fill="#B91C1C">
-          A
-        </text>
-        <text x="60" y="99" textAnchor="middle" fontSize="11" fontWeight="900" fill="#FEF08A">
-          JILI
-        </text>
-      </svg>
-    );
-  }
-
+  void game;
   return (
     <svg viewBox="0 0 120 120" className="w-full h-full">
       <path d="M0 95 Q55 78 105 28" stroke="#EF4444" strokeWidth="4" fill="none" />
@@ -69,7 +38,7 @@ function GameTileArtwork({ game }: { game: CatalogGame }) {
 
 export function HomePage({ onSelectGame }: HomePageProps) {
   const { setActivePage, user, wallet } = useAuth();
-  const [favorites, setFavorites] = useState<string[]>(['super-ace', 'aviator']);
+  const [favorites, setFavorites] = useState<string[]>(['aviator']);
 
   const toggleFavorite = (id: string) => {
     setFavorites((prev) =>
@@ -106,8 +75,12 @@ export function HomePage({ onSelectGame }: HomePageProps) {
         )}
       </div>
 
-      {/* Only Super Ace & Aviator */}
-      <div className="px-3.5 pt-4 grid grid-cols-2 gap-3">
+      {/* Featured Game */}
+      <div
+        className={`px-3.5 pt-4 grid gap-3 ${
+          HOME_GAMES.length === 1 ? 'grid-cols-1 max-w-[240px] mx-auto' : 'grid-cols-2'
+        }`}
+      >
         {HOME_GAMES.map((game) => {
           const isFav = favorites.includes(game.id);
           return (

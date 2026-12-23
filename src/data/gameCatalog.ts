@@ -2,17 +2,6 @@ import type { CatalogGame, GameCategory, GameId } from '../types';
 
 const FEATURED_18: CatalogGame[] = [
   {
-    id: 'super-ace',
-    title: 'সুপার এইস',
-    provider: 'JILI',
-    category: 'slots',
-    isHot: true,
-    engine: 'super_ace',
-    themeKey: 'super_ace',
-    bgGradient: 'from-[#16A34A] via-[#15803D] to-[#052E16]',
-    artType: 'super_ace',
-  },
-  {
     id: 'aviator',
     title: 'এভিয়েটর',
     provider: 'SPRIBE',

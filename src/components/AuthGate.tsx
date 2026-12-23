@@ -6,7 +6,14 @@ import { api } from '../lib/api';
 export function AuthGate() {
   const { applySession } = useAuth();
 
-  const [view, setView] = useState<'login' | 'register' | 'admin'>('login');
+  const [view, setView] = useState<'login' | 'register' | 'admin'>(() => {
+    if (typeof window === 'undefined') return 'login';
+    const isAdminUrl =
+      window.location.pathname === '/admin' ||
+      new URLSearchParams(window.location.search).get('admin') === '1' ||
+      window.location.hash === '#admin';
+    return isAdminUrl ? 'admin' : 'login';
+  });
   const [identifier, setIdentifier] = useState('');
   const [username, setUsername] = useState('');
   const [phone, setPhone] = useState('');
@@ -292,19 +299,8 @@ export function AuthGate() {
               </button>
             </form>
 
-            <div className="mt-6 pt-4 border-t border-emerald-950 flex items-center justify-between text-xs text-[#7E9087]">
+            <div className="mt-6 pt-4 border-t border-emerald-950 flex items-center justify-center text-xs text-[#7E9087]">
               <span className="text-[11px] text-[#7E9087]">Game Credits · Entertainment Only</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setError(null);
-                  setView('admin');
-                }}
-                className="inline-flex items-center gap-1 text-[#D4AF37] hover:underline cursor-pointer"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Admin</span>
-              </button>
             </div>
           </>
         ) : (

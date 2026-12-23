@@ -1,7 +1,7 @@
 import { useAuth } from '../context/AuthContext';
 
 export function Footer() {
-  const { setActivePage, supabaseActive } = useAuth();
+  const { user, setActivePage, supabaseActive } = useAuth();
 
   return (
     <footer className="mt-16 border-t border-emerald-950 bg-[#050807] pb-20 lg:pb-10">
@@ -56,13 +56,15 @@ export function Footer() {
           >
             Referrals
           </button>
-          <button
-            type="button"
-            onClick={() => setActivePage('admin')}
-            className="hover:text-[#F6DC8C] cursor-pointer"
-          >
-            Admin Console
-          </button>
+          {user?.role === 'admin' && (
+            <button
+              type="button"
+              onClick={() => setActivePage('admin')}
+              className="hover:text-[#F6DC8C] cursor-pointer"
+            >
+              Admin Console
+            </button>
+          )}
         </div>
       </div>
     </footer>

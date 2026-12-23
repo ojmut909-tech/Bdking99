@@ -155,18 +155,20 @@ export function Navbar() {
               <Headset className="w-4 h-4 shrink-0" />
               <span>Support (সাপোর্ট)</span>
             </button>
-            <button
-              type="button"
-              onClick={() => handleNav('admin')}
-              className={`min-h-[44px] px-4 py-2.5 rounded-lg text-left text-sm font-medium flex items-center gap-2 transition-colors cursor-pointer ${
-                activePage === 'admin'
-                  ? 'bg-[#0E4D39] text-[#F6DC8C] border border-[#D4AF37]/40'
-                  : 'bg-[#0F1915] text-emerald-300 border border-emerald-950'
-              }`}
-            >
-              <ShieldCheck className="w-4 h-4 shrink-0" />
-              <span>Admin Console</span>
-            </button>
+            {user?.role === 'admin' && (
+              <button
+                type="button"
+                onClick={() => handleNav('admin')}
+                className={`min-h-[44px] px-4 py-2.5 rounded-lg text-left text-sm font-medium flex items-center gap-2 transition-colors cursor-pointer ${
+                  activePage === 'admin'
+                    ? 'bg-[#0E4D39] text-[#F6DC8C] border border-[#D4AF37]/40'
+                    : 'bg-[#0F1915] text-emerald-300 border border-emerald-950'
+                }`}
+              >
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span>Admin Console</span>
+              </button>
+            )}
           </div>
           {!user && (
             <div className="mt-3 pt-3 border-t border-emerald-900/40 flex gap-2">

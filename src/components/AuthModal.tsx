@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, Shield, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
@@ -10,7 +10,6 @@ export function AuthModal() {
     openAuthModal,
     closeAuthModal,
     applySession,
-    setActivePage,
   } = useAuth();
 
   const [identifier, setIdentifier] = useState('');
@@ -207,22 +206,11 @@ export function AuthModal() {
           </button>
         </form>
 
-        <div className="mt-5 pt-4 border-t border-emerald-950 flex items-center justify-between gap-3 text-xs text-[#8FA097]">
+        <div className="mt-5 pt-4 border-t border-emerald-950 flex items-center justify-center gap-3 text-xs text-[#8FA097]">
           <span className="flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
             <span className="text-[11px]">Game Credits · Entertainment Only</span>
           </span>
-          <button
-            type="button"
-            onClick={() => {
-              closeAuthModal();
-              setActivePage('admin');
-            }}
-            className="flex items-center gap-1 text-[#D4AF37] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Shield className="w-3.5 h-3.5" />
-            <span>Admin Portal</span>
-          </button>
         </div>
       </div>
     </div>

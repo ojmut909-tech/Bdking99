@@ -514,13 +514,15 @@ export function ProfilePage() {
               <span className="text-[#6B7278]">অ্যাকাউন্ট স্ট্যাটাস</span>
               <span className="font-semibold text-emerald-700 capitalize">{user.status}</span>
             </div>
-            <button
-              type="button"
-              onClick={() => setActivePage('admin')}
-              className="w-full min-h-[42px] rounded-lg bg-[#4A0404] text-white text-xs font-semibold cursor-pointer"
-            >
-              {user.role === 'admin' ? 'অ্যাডমিন ড্যাশবোর্ড খুলুন' : 'অ্যাডমিন পোর্টাল'}
-            </button>
+            {user.role === 'admin' && (
+              <button
+                type="button"
+                onClick={() => setActivePage('admin')}
+                className="w-full min-h-[42px] rounded-lg bg-[#4A0404] text-white text-xs font-semibold cursor-pointer"
+              >
+                অ্যাডমিন ড্যাশবোর্ড খুলুন
+              </button>
+            )}
           </div>
         );
 
@@ -639,8 +641,16 @@ export function ProfilePage() {
           <div className="space-y-3 text-xs text-[#3C4247] leading-relaxed">
             <p className="font-semibold text-[#1F2421]">২৪/৭ সহায়তা কেন্দ্র</p>
             <p>
-              জমা বা উত্তোলন সংক্রান্ত যেকোনো সহায়তার জন্য সাপোর্ট টিকেট জমা দিন।
+              যেকোনো সহায়তার জন্য সরাসরি টেলিগ্রামে যোগাযোগ করুন অথবা সাপোর্ট টিকেট জমা দিন।
             </p>
+            <a
+              href="https://t.me/bdking99X"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full min-h-[40px] rounded-lg bg-[#229ED9] text-white text-xs font-semibold flex items-center justify-center gap-2 hover:brightness-110 transition-all"
+            >
+              <span>টেলিগ্রাম: @bdking99X</span>
+            </a>
             <button
               type="button"
               onClick={() => setActivePage('support')}
