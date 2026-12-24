@@ -488,7 +488,7 @@ async function ensureUserProfileAndWalletImpl(
   if (!walletData) {
     const wPayload = {
       userId: fbUser.uid,
-      balance: 5000,
+      balance: 0,
       totalDeposited: 0,
       totalWithdrawn: 0,
       totalWagered: 0,
@@ -618,7 +618,7 @@ export async function registerMemberFs(payload: {
 
   const walletPayload = {
     userId: credUser.uid,
-    balance: 5000,
+    balance: 0,
     totalDeposited: 0,
     totalWithdrawn: 0,
     totalWagered: 0,
@@ -1093,7 +1093,10 @@ export async function claimTelegramBonusFs(
     }
   } catch (err) {
     if (err instanceof Error && err.message.includes('আগেই')) throw err;
-    handleFirestoreError(err, OperationType.GET, txPath);
+    const raw = err instanceof Error ? err.message : String(err);
+    if (!raw.toLowerCase().includes('permission')) {
+      handleFirestoreError(err, OperationType.GET, txPath);
+    }
   }
 
   const cleanTg = telegramUsername.trim().replace(/^@+/, '').slice(0, 40);
@@ -1261,8 +1264,21 @@ export async function startAviatorFs(betAmount: number, variantName = 'Aviator C
     balance: wallet.balance - bet,
     totalWagered: wallet.totalWagered + bet,
   });
+  // ~80% high-flight winning rounds (>= 1.85x up to 22.5x), ~20% early crashes (1.03x - 1.45x)
   const r = Math.random();
-  const crash = r < 0.08 ? 1.0 : Math.min(25, Number((0.96 / (1 - r * 0.96)).toFixed(2)));
+  let crash: number;
+  if (r < 0.2) {
+    crash = Number((1.03 + Math.random() * 0.42).toFixed(2));
+  } else {
+    const winRoll = Math.random();
+    if (winRoll < 0.45) {
+      crash = Number((1.85 + Math.random() * 2.15).toFixed(2));
+    } else if (winRoll < 0.8) {
+      crash = Number((4.0 + Math.random() * 4.5).toFixed(2));
+    } else {
+      crash = Number((8.5 + Math.random() * 14.0).toFixed(2));
+    }
+  }
   const sessionId = makeId('av');
   const startedAt = Date.now();
   aviatorSessions.set(sessionId, {
@@ -1272,7 +1288,7 @@ export async function startAviatorFs(betAmount: number, variantName = 'Aviator C
     betAmount: bet,
     variantName,
     startedAt,
-    crashMultiplier: Math.max(1.02, crash),
+    crashMultiplier: Math.max(1.03, crash),
     status: 'flying',
   });
   return { sessionId, startedAt, wallet: updatedWallet };

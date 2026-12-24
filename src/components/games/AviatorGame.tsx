@@ -105,8 +105,17 @@ function generateRoundData(roundSeed: number): GeneratedRoundData {
 
 function calcGuestCrash(): number {
   const r = Math.random();
-  if (r < 0.032) return 1.0;
-  return Math.min(100, Math.max(1.02, Math.floor((0.97 / (1 - r)) * 100) / 100));
+  if (r < 0.2) {
+    return Number((1.03 + Math.random() * 0.42).toFixed(2));
+  }
+  const winRoll = Math.random();
+  if (winRoll < 0.45) {
+    return Number((1.85 + Math.random() * 2.15).toFixed(2));
+  }
+  if (winRoll < 0.8) {
+    return Number((4.0 + Math.random() * 4.5).toFixed(2));
+  }
+  return Number((8.5 + Math.random() * 14.0).toFixed(2));
 }
 
 function multAt(elapsedMs: number): number {

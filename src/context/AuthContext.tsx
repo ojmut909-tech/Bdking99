@@ -70,7 +70,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserAccount | null>(null);
   const [wallet, setWallet] = useState<WalletAccount | null>(null);
-  const [practiceBalance, setPracticeBalance] = useState<number>(5000);
+  const [practiceBalance, setPracticeBalance] = useState<number>(0);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [games, setGames] = useState<GameConfig[]>([]);
   const [matches, setMatches] = useState<SportMatch[]>([]);

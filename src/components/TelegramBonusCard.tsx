@@ -158,7 +158,7 @@ export function TelegramBonusCard({ variant = 'dark' }: TelegramBonusCardProps) 
 
       {feedback && (
         <div
-          className={`p-2.5 rounded-xl border text-xs flex items-start gap-2 ${
+          className={`p-2.5 rounded-xl border text-xs flex items-start gap-2 overflow-hidden ${
             feedback.type === 'ok'
               ? isLight
                 ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
@@ -173,7 +173,7 @@ export function TelegramBonusCard({ variant = 'dark' }: TelegramBonusCardProps) 
           ) : (
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-400" />
           )}
-          <span>{feedback.text}</span>
+          <span className="min-w-0 break-words leading-relaxed">{feedback.text}</span>
         </div>
       )}
 

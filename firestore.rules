@@ -309,7 +309,7 @@ service cloud.firestore {
         && isValidId(userId)
         && isOwner(userId)
         && isValidWallet(incoming(), userId)
-        && incoming().balance == 5000
+        && incoming().balance == 0
         && incoming().totalDeposited == 0
         && incoming().totalWithdrawn == 0
         && incoming().totalWagered == 0
@@ -399,7 +399,11 @@ service cloud.firestore {
 
     // ---- Coin Transactions (Deposits / Withdrawals / Bonuses / Adjustments) ----
     match /transactions/{txId} {
-      allow get: if isSignedIn() && isValidId(txId) && (existing().userId == request.auth.uid || isAdmin());
+      allow get: if isSignedIn() && isValidId(txId) && (
+        txId == 'tg_bonus_' + request.auth.uid ||
+        (resource != null && existing().userId == request.auth.uid) ||
+        isAdmin()
+      );
       allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
       allow create: if isSignedIn()
         && isValidId(txId)
@@ -409,7 +413,6 @@ service cloud.firestore {
         && (
           isAdmin() ||
           (incoming().userId == request.auth.uid && incoming().type in ['deposit_demo', 'withdraw_demo'] && incoming().status == 'pending' && incoming().adminNote == '') ||
-          (incoming().userId == request.auth.uid && incoming().type == 'deposit_demo' && incoming().status == 'approved' && incoming().amount == 1000 && incoming().channel == 'Instant Coin Refill') ||
           (incoming().userId == request.auth.uid && txId == 'tg_bonus_' + request.auth.uid && incoming().type == 'deposit_demo' && incoming().status == 'approved' && incoming().amount == 50 && incoming().channel == 'Telegram Channel Bonus')
         );
       allow update: if isAdmin()

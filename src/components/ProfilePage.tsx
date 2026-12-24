@@ -3,22 +3,19 @@ import {
   ArrowLeft,
   Award,
   Check,
-  ChevronRight,
   ClipboardCheck,
   ClipboardList,
   Copy,
   LogOut,
   RefreshCw,
   ShieldCheck,
-  X,
 } from 'lucide-react';
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../lib/api';
 import { BetHistoryView } from './BetHistoryView';
 import { TransactionRecordView } from './TransactionRecordView';
 
-type ProfilePanelId = 'bet_history' | 'deposit_record' | 'withdraw_record' | 'my_card';
+type ProfilePanelId = 'bet_history' | 'deposit_record' | 'withdraw_record';
 
 interface MemberMenuItem {
   id: string;
@@ -28,21 +25,11 @@ interface MemberMenuItem {
 }
 
 export function ProfilePage() {
-  const {
-    user,
-    wallet,
-    refreshAccount,
-    updateWallet,
-    prependTransaction,
-    logout,
-    setActivePage,
-  } = useAuth();
+  const { user, wallet, refreshAccount, logout, setActivePage } = useAuth();
 
   const [activePanel, setActivePanel] = useState<ProfilePanelId | null>(null);
   const [copiedText, setCopiedText] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [claimingBonus, setClaimingBonus] = useState(false);
-  const [bannerMsg, setBannerMsg] = useState<string | null>(null);
 
   if (!user || !wallet) {
     return null;
@@ -76,21 +63,6 @@ export function ProfilePage() {
     setRefreshing(true);
     await refreshAccount();
     setRefreshing(false);
-  };
-
-  const handleClaimSignInBonus = async () => {
-    setClaimingBonus(true);
-    setBannerMsg(null);
-    try {
-      const res = await api.claimDailyBonus();
-      updateWallet(res.wallet);
-      prependTransaction(res.transaction);
-      setBannerMsg('৳ ১,০০০ বোনাস আপনার অ্যাকাউন্টে যোগ হয়েছে।');
-    } catch (err) {
-      setBannerMsg(err instanceof Error ? err.message : 'বোনাস সংগ্রহ করা যায়নি।');
-    } finally {
-      setClaimingBonus(false);
-    }
   };
 
   const menuItems: MemberMenuItem[] = [
@@ -161,18 +133,6 @@ export function ProfilePage() {
             <path d="M36 74 L42 46 L60 58 L78 46 L84 74 Z" fill="#9B7315" />
           </svg>
 
-          {/* Top-Right Crimson Sign-In Bonus Ribbon */}
-          <button
-            type="button"
-            disabled={claimingBonus}
-            onClick={handleClaimSignInBonus}
-            className="absolute top-0 right-0 bg-[#C92A37] hover:bg-[#B2222E] text-white text-xs font-semibold px-4 py-2 rounded-bl-2xl flex items-center gap-1.5 shadow cursor-pointer disabled:opacity-60"
-          >
-            <ClipboardCheck className="w-4 h-4" />
-            <span>{claimingBonus ? 'চেক-ইন...' : 'সাইন ইন'}</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-
           {/* Avatar + VIP + Username + Join Date */}
           <div className="relative z-10 flex items-center gap-4">
             <div className="w-18 h-18 sm:w-20 sm:h-20 rounded-full bg-white p-1 shadow shrink-0 flex items-center justify-center overflow-hidden">
@@ -229,44 +189,24 @@ export function ProfilePage() {
             </button>
           </div>
 
-          {/* 3 Metallic Gold Action Pills: জমা দিন / উত্তোলন / আমার কার্ড */}
-          <div className="relative z-10 mt-4 grid grid-cols-3 gap-2.5">
+          {/* 2 Metallic Gold Action Pills: জমা দিন / উত্তোলন */}
+          <div className="relative z-10 mt-4 grid grid-cols-2 gap-3">
             <button
               type="button"
               onClick={() => setActivePage('deposit')}
-              className="min-h-[40px] px-3 rounded-full bg-gradient-to-b from-[#FAF0C8] to-[#DFBF68] border border-[#C59D34] shadow-sm text-xs sm:text-sm font-semibold text-[#232018] hover:brightness-105 cursor-pointer whitespace-nowrap"
+              className="min-h-[42px] px-3 rounded-full bg-gradient-to-b from-[#FAF0C8] to-[#DFBF68] border border-[#C59D34] shadow-sm text-xs sm:text-sm font-semibold text-[#232018] hover:brightness-105 cursor-pointer whitespace-nowrap"
             >
               জমা দিন
             </button>
             <button
               type="button"
               onClick={() => setActivePage('withdraw')}
-              className="min-h-[40px] px-3 rounded-full bg-gradient-to-b from-[#FAF0C8] to-[#DFBF68] border border-[#C59D34] shadow-sm text-xs sm:text-sm font-semibold text-[#232018] hover:brightness-105 cursor-pointer whitespace-nowrap"
+              className="min-h-[42px] px-3 rounded-full bg-gradient-to-b from-[#FAF0C8] to-[#DFBF68] border border-[#C59D34] shadow-sm text-xs sm:text-sm font-semibold text-[#232018] hover:brightness-105 cursor-pointer whitespace-nowrap"
             >
               উত্তোলন
             </button>
-            <button
-              type="button"
-              onClick={() => setActivePanel('my_card')}
-              className="min-h-[40px] px-3 rounded-full bg-gradient-to-b from-[#FAF0C8] to-[#DFBF68] border border-[#C59D34] shadow-sm text-xs sm:text-sm font-semibold text-[#232018] hover:brightness-105 cursor-pointer whitespace-nowrap"
-            >
-              আমার কার্ড
-            </button>
           </div>
         </div>
-
-        {bannerMsg && (
-          <div className="mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-2">
-            <span>{bannerMsg}</span>
-            <button
-              type="button"
-              onClick={() => setBannerMsg(null)}
-              className="text-emerald-700 font-semibold cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Full-screen Bet History View */}
@@ -282,40 +222,6 @@ export function ProfilePage() {
       {/* Full-screen Withdraw Record View */}
       {activePanel === 'withdraw_record' && (
         <TransactionRecordView mode="withdraw" onBack={() => setActivePanel(null)} />
-      )}
-
-      {/* Inline Card Preview Drawer */}
-      {activePanel === 'my_card' && (
-        <div className="bg-white border-t border-b border-[#E7EAEE] px-4 py-5">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-bold text-[#1F2421]">আমার কার্ড</h2>
-            <button
-              type="button"
-              onClick={() => setActivePanel(null)}
-              className="min-h-[36px] px-3 rounded-lg bg-[#F2F4F7] text-xs font-medium text-[#3C4247] hover:bg-[#E5E8EC] cursor-pointer"
-            >
-              বন্ধ করুন
-            </button>
-          </div>
-          <div className="space-y-3 text-xs">
-            <div className="p-4 rounded-xl bg-gradient-to-br from-[#F2DD97] via-[#DFBC5B] to-[#C99E34] text-[#1F2421] space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-bold">BDKING99 VIP CARD</span>
-                <span className="font-mono-tabular font-semibold">{vipLevel}</span>
-              </div>
-              <p className="font-mono-tabular text-base font-bold tracking-wider">{user.uid}</p>
-              <div className="flex items-center justify-between pt-1">
-                <span>{user.username}</span>
-                <span className="font-mono-tabular font-bold">
-                  ৳ {wallet.balance.toLocaleString()}
-                </span>
-              </div>
-            </div>
-            <p className="text-[#6B7278]">
-              আপনার অ্যাকাউন্টের VIP ও ব্যালেন্স তথ্য কার্ড।
-            </p>
-          </div>
-        </div>
       )}
 
       {/* White Member Center Section (সদস্য সেন্টার) */}
