@@ -3,7 +3,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { createServer as createViteServer } from 'vite';
 import { store } from './server/store.ts';
 import type { DepositMethodId, EWalletProvider, GameId, PredictionPick } from './src/types.ts';
 
@@ -604,6 +603,7 @@ async function startServer(): Promise<void> {
 
   // Vite dev middleware or static production serving
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -611,14 +611,38 @@ async function startServer(): Promise<void> {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+    app.use(
+      express.static(distPath, {
+        maxAge: '7d',
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('index.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      })
+    );
     app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`BDKING99 simulation server listening on port ${PORT}`);
+    console.log(`BDKING99 server listening on port ${PORT}`);
+
+    // Lightweight keep-alive ping on Render to help prevent free-tier idle sleep
+    const externalUrl = (process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, '');
+    if (process.env.NODE_ENV === 'production' && externalUrl.startsWith('https://')) {
+      const healthUrl = `${externalUrl}/api/health`;
+      const keepAliveTimer = setInterval(() => {
+        fetch(healthUrl).catch(() => {
+          // Ignore transient keep-alive network errors
+        });
+      }, 10 * 60 * 1000);
+      keepAliveTimer.unref();
+    }
   });
 }
 
