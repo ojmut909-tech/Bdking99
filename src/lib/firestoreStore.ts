@@ -1264,19 +1264,19 @@ export async function startAviatorFs(betAmount: number, variantName = 'Aviator C
     balance: wallet.balance - bet,
     totalWagered: wallet.totalWagered + bet,
   });
-  // ~80% high-flight winning rounds (>= 1.85x up to 22.5x), ~20% early crashes (1.03x - 1.45x)
+  // ~50% high-flight winning rounds (>= 1.85x up to 20.0x), ~50% early crashes (1.02x - 1.45x)
   const r = Math.random();
   let crash: number;
-  if (r < 0.2) {
-    crash = Number((1.03 + Math.random() * 0.42).toFixed(2));
+  if (r < 0.5) {
+    crash = Number((1.02 + Math.random() * 0.43).toFixed(2));
   } else {
     const winRoll = Math.random();
-    if (winRoll < 0.45) {
-      crash = Number((1.85 + Math.random() * 2.15).toFixed(2));
+    if (winRoll < 0.5) {
+      crash = Number((1.85 + Math.random() * 1.65).toFixed(2));
     } else if (winRoll < 0.8) {
-      crash = Number((4.0 + Math.random() * 4.5).toFixed(2));
+      crash = Number((3.5 + Math.random() * 4.0).toFixed(2));
     } else {
-      crash = Number((8.5 + Math.random() * 14.0).toFixed(2));
+      crash = Number((7.5 + Math.random() * 12.5).toFixed(2));
     }
   }
   const sessionId = makeId('av');
